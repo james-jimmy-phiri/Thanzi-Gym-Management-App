@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\AttendanceRecord;
 use App\Models\AuditLog;
+use App\Models\GymProfile;
 use App\Models\Member;
-use App\Models\MessageLog;
 use App\Models\ProgressEntry;
 use App\Models\ProgressGoal;
 use App\Models\ProgressReport;
+use App\Services\MessageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -93,21 +94,31 @@ class ProgressReportController extends Controller
         return back()->with('success', 'Progress report approved.');
     }
 
-    public function send(Request $request, ProgressReport $report): RedirectResponse
+    public function send(Request $request, ProgressReport $report, MessageService $messages): RedirectResponse
     {
         abort_unless($report->status === 'approved', 422, 'Approve the report before sending.');
 
         $report->loadMissing('member');
+        $member = $report->member;
+        $gym = GymProfile::current();
 
-        MessageLog::query()->create([
-            'member_id' => $report->member_id,
+        $body = $messages->renderTemplate('progress_report', [
+            'name' => $member->first_name,
+            'period_type' => $report->period_type,
+            'period_start' => $report->period_start->toDateString(),
+            'period_end' => $report->period_end->toDateString(),
+            'gym_name' => $gym->name,
+            'gym_contact' => $gym->phone ?: $gym->whatsapp_number,
+        ]) ?? "Hello {$member->first_name}, your {$report->period_type} progress report ({$report->period_start->toDateString()} to {$report->period_end->toDateString()}) is ready. — {$gym->name}";
+
+        $messages->queue([
+            'member_id' => $member->id,
             'channel' => 'whatsapp',
             'type' => 'progress_report',
-            'recipient' => $report->member->phone,
-            'body' => "Hello {$report->member->first_name}, your {$report->period_type} progress report ({$report->period_start->toDateString()} to {$report->period_end->toDateString()}) is ready. — Thanzi Gym",
+            'recipient' => $member->phone,
+            'body' => $body,
             'document_type' => ProgressReport::class,
             'document_id' => $report->id,
-            'status' => 'queued',
             'sent_by' => $request->user()->id,
         ]);
 

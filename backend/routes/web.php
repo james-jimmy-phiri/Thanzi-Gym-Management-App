@@ -44,6 +44,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:admin,owner,manager,trainer')->group(function () {
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn'])->name('attendance.check-in');
         Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
     });
 
@@ -99,6 +100,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:admin,owner,manager,reception,cashier,auditor')->group(function () {
         Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    });
+
+    Route::middleware('role:admin,owner,manager,reception,cashier')->group(function () {
+        Route::post('/messages/{log}/retry', [MessageController::class, 'retry'])->name('messages.retry');
     });
 
     Route::middleware('role:admin,owner,manager')->group(function () {

@@ -46,6 +46,20 @@ export default function AttendanceIndex({
         );
     };
 
+    const checkIn = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        router.post(
+            route('attendance.check-in'),
+            {
+                identifier: data.get('identifier'),
+                source: data.get('source'),
+                date: data.get('date'),
+            },
+            { preserveScroll: true },
+        );
+    };
+
     const mark = (member: RosterMember, status: string) => {
         const payload: Record<string, string | number> = {
             member_id: member.id,
@@ -108,6 +122,34 @@ export default function AttendanceIndex({
                         <StatCard label="Absent" value={summary.absent ?? 0} />
                         <StatCard label="Excused" value={summary.excused ?? 0} />
                     </div>
+
+                    <form
+                        onSubmit={checkIn}
+                        className="flex flex-col gap-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:flex-row sm:items-end"
+                    >
+                        <input type="hidden" name="date" value={date} />
+                        <label className="flex-1 text-xs font-medium text-gray-600">
+                            Check-in identifier
+                            <input
+                                name="identifier"
+                                required
+                                placeholder="QR payload, barcode, NFC or member number"
+                                className="mt-1 block w-full rounded-md border-gray-300 text-sm"
+                            />
+                        </label>
+                        <label className="text-xs font-medium text-gray-600">
+                            Source
+                            <select name="source" defaultValue="qr" className="mt-1 block rounded-md border-gray-300 text-sm">
+                                <option value="qr">QR</option>
+                                <option value="barcode">Barcode</option>
+                                <option value="nfc">NFC</option>
+                                <option value="device">Device</option>
+                            </select>
+                        </label>
+                        <button className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white">
+                            Check in
+                        </button>
+                    </form>
 
                     <div className="overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-gray-200">
                         <div className="overflow-x-auto">

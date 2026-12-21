@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\MessageLog;
 use App\Models\NotificationTemplate;
+use App\Services\MessageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,6 +31,13 @@ class MessageController extends Controller
                 'status' => $request->string('status')->toString(),
             ],
         ]);
+    }
+
+    public function retry(Request $request, MessageLog $log, MessageService $messages): RedirectResponse
+    {
+        $messages->retry($log, $request->user()->id);
+
+        return back()->with('success', 'Message re-queued for delivery.');
     }
 
     public function templates(): Response

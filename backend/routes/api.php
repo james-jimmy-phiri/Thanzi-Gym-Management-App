@@ -17,6 +17,8 @@ Route::prefix('v1')->group(function () {
         Route::get('client/dashboard', [ClientPortalController::class, 'dashboard'])
             ->name('api.client.dashboard');
 
+        Route::post('attendance/check-in', [AttendanceApiController::class, 'checkIn'])
+            ->name('api.attendance.check-in');
         Route::get('attendance/roster', [AttendanceApiController::class, 'roster'])
             ->name('api.attendance.roster');
         Route::post('attendance/mark', [AttendanceApiController::class, 'mark'])

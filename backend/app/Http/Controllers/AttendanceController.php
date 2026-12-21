@@ -6,6 +6,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\AuditLog;
 use App\Models\Member;
+use App\Services\AttendanceCheckInService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -62,6 +63,28 @@ class AttendanceController extends Controller
                 'excused' => $records->where('status', 'excused')->count(),
             ],
         ]);
+    }
+
+    public function checkIn(Request $request, AttendanceCheckInService $checkIns): RedirectResponse
+    {
+        $data = $request->validate([
+            'identifier' => ['required', 'string', 'max:120'],
+            'source' => ['nullable', Rule::in(['qr', 'barcode', 'nfc', 'device', 'fingerprint'])],
+            'date' => ['nullable', 'date'],
+        ]);
+
+        $result = $checkIns->checkIn(
+            $data['identifier'],
+            $data['source'] ?? 'qr',
+            isset($data['date']) ? $request->date('date') : null,
+            $request->user()->id,
+        );
+
+        $message = $result['duplicate']
+            ? "{$result['member']->full_name} already checked in today."
+            : "{$result['member']->full_name} checked in.";
+
+        return back()->with('success', $message);
     }
 
     public function store(Request $request): RedirectResponse

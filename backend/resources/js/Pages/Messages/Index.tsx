@@ -112,12 +112,13 @@ export default function MessagesIndex({ logs, filters }: MessagesIndexProps) {
                                         <th className="px-4 py-3">Message</th>
                                         <th className="px-4 py-3">Status</th>
                                         <th className="px-4 py-3">By</th>
+                                        <th className="px-4 py-3">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
                                     {logs.data.length === 0 && (
                                         <tr>
-                                            <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
+                                            <td colSpan={8} className="px-4 py-8 text-center text-gray-500">
                                                 No messages logged yet.
                                             </td>
                                         </tr>
@@ -140,8 +141,24 @@ export default function MessagesIndex({ logs, filters }: MessagesIndexProps) {
                                             </td>
                                             <td className="px-4 py-3">
                                                 <StatusBadge status={log.status} />
+                                                {log.provider_reference && (
+                                                    <p className="mt-1 text-xs text-gray-400">{log.provider_reference}</p>
+                                                )}
                                             </td>
                                             <td className="px-4 py-3">{log.sent_by?.name ?? 'System'}</td>
+                                            <td className="px-4 py-3">
+                                                {['queued', 'failed'].includes(log.status) && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            router.post(route('messages.retry', log.id), {}, { preserveScroll: true })
+                                                        }
+                                                        className="rounded-md bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200"
+                                                    >
+                                                        Retry
+                                                    </button>
+                                                )}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>

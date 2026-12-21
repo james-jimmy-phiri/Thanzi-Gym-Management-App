@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GymProfile;
 use App\Models\Invoice;
 use App\Models\Member;
-use App\Models\MessageLog;
 use App\Models\Payment;
 use App\Services\BillingService;
+use App\Services\MessageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -94,20 +95,31 @@ class PaymentController extends Controller
         return back()->with('success', "Payment {$payment->receipt_number} reversed.");
     }
 
-    public function send(Payment $payment, Request $request): RedirectResponse
+    public function send(Payment $payment, Request $request, MessageService $messages): RedirectResponse
     {
-        MessageLog::query()->create([
-            'member_id' => $payment->member_id,
+        $payment->loadMissing('member');
+        $member = $payment->member;
+        $gym = GymProfile::current();
+
+        $body = $messages->renderTemplate('receipt', [
+            'name' => $member->first_name,
+            'receipt_number' => $payment->receipt_number,
+            'amount' => number_format((float) $payment->amount, 2),
+            'gym_name' => $gym->name,
+            'gym_contact' => $gym->phone ?: $gym->whatsapp_number,
+        ]) ?? "Receipt {$payment->receipt_number} for {$gym->currency} {$payment->amount} received. — {$gym->name}";
+
+        $messages->queue([
+            'member_id' => $member->id,
             'channel' => 'whatsapp',
             'type' => 'receipt',
-            'recipient' => $payment->member->phone,
-            'body' => "Receipt {$payment->receipt_number} for MWK {$payment->amount} received.",
+            'recipient' => $member->phone,
+            'body' => $body,
             'document_type' => Payment::class,
             'document_id' => $payment->id,
-            'status' => 'queued',
             'sent_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Receipt queued for WhatsApp delivery (provider pending).');
+        return back()->with('success', 'Receipt queued for WhatsApp delivery.');
     }
 }

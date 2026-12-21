@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:thanzi_gym/api/api_client.dart';
+import 'package:thanzi_gym/services/offline_queue.dart';
 
 class StaffAttendancePage extends StatefulWidget {
   const StaffAttendancePage({super.key, required this.apiClient});
@@ -16,11 +17,13 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
   DateTime _date = DateTime.now();
   late Future<Map<String, dynamic>> _rosterFuture;
   String? _markingMemberId;
+  final OfflineQueue _offlineQueue = OfflineQueue();
+  final Map<String, String> _optimisticStatuses = {};
 
   @override
   void initState() {
     super.initState();
-    _rosterFuture = _load();
+    _rosterFuture = _syncPendingThenLoad();
   }
 
   String get _dateParam =>
@@ -29,8 +32,37 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
   Future<Map<String, dynamic>> _load() =>
       widget.apiClient.get('/attendance/roster?date=$_dateParam');
 
+  Future<Map<String, dynamic>> _syncPendingThenLoad() async {
+    await _syncPending();
+    return _load();
+  }
+
+  Future<void> _syncPending() async {
+    final pending = await _offlineQueue.all();
+    if (pending.isEmpty) return;
+
+    final remaining = <Map<String, dynamic>>[];
+    for (final item in pending) {
+      try {
+        await widget.apiClient.post('/attendance/mark', item);
+        _clearOptimisticFor(item);
+      } catch (_) {
+        remaining.add(item);
+      }
+    }
+
+    await _offlineQueue.replaceAll(remaining);
+  }
+
+  void _clearOptimisticFor(Map<String, dynamic> item) {
+    final memberId = item['member_id'];
+    if (item['date'] is String && memberId != null) {
+      _optimisticStatuses.remove('${item['date']}:$memberId');
+    }
+  }
+
   Future<void> _refresh() async {
-    setState(() => _rosterFuture = _load());
+    setState(() => _rosterFuture = _syncPendingThenLoad());
     await _rosterFuture;
   }
 
@@ -52,14 +84,16 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
     final memberId = member['id'];
     if (memberId == null || _markingMemberId != null) return;
 
+    final payload = <String, dynamic>{
+      'member_id': memberId,
+      'date': _dateParam,
+      'status': status,
+      'source': 'app',
+    };
+
     setState(() => _markingMemberId = memberId.toString());
     try {
-      await widget.apiClient.post('/attendance/mark', {
-        'member_id': memberId,
-        'date': _dateParam,
-        'status': status,
-        'source': 'app',
-      });
+      await widget.apiClient.post('/attendance/mark', payload);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${member['name']} marked $status')),
@@ -68,6 +102,13 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
     } on ApiException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      await _offlineQueue.add(payload);
+      if (!mounted) return;
+      setState(() => _optimisticStatuses['$_dateParam:$memberId'] = status);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Offline — attendance saved and will sync later.')),
+      );
     } finally {
       if (mounted) setState(() => _markingMemberId = null);
     }
@@ -124,9 +165,16 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
                   separatorBuilder: (context, index) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final member = roster[index];
+                    final memberId = member['id'];
+                    final displayMember = memberId == null
+                        ? member
+                        : {
+                            ...member,
+                            'attendance': _optimisticStatuses['$_dateParam:$memberId'] ?? member['attendance'],
+                          };
                     return _RosterCard(
-                      member: member,
-                      busy: _markingMemberId == member['id']?.toString(),
+                      member: displayMember,
+                      busy: _markingMemberId == memberId?.toString(),
                       onMark: (status) => _mark(member, status),
                     );
                   },

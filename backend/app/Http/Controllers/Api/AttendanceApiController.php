@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\Member;
+use App\Services\AttendanceCheckInService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -45,6 +46,36 @@ class AttendanceApiController extends Controller
                 'membership_ok' => (bool) $member->currentMembership()->exists(),
                 'attendance' => $records->get($member->id)?->status ?? 'not_marked',
             ]),
+        ]);
+    }
+
+    public function checkIn(Request $request, AttendanceCheckInService $checkIns): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->hasRole('trainer', 'manager', 'admin', 'owner', 'reception', 'cashier'), 403);
+
+        $data = $request->validate([
+            'identifier' => ['required', 'string', 'max:120'],
+            'source' => ['nullable', Rule::in(['qr', 'barcode', 'nfc', 'device', 'fingerprint'])],
+            'date' => ['nullable', 'date'],
+        ]);
+
+        $result = $checkIns->checkIn(
+            $data['identifier'],
+            $data['source'] ?? 'qr',
+            isset($data['date']) ? $request->date('date') : null,
+            $user->id,
+        );
+
+        return response()->json([
+            'duplicate' => $result['duplicate'],
+            'member' => [
+                'id' => $result['member']->id,
+                'member_number' => $result['member']->member_number,
+                'name' => $result['member']->full_name,
+                'status' => $result['member']->status,
+            ],
+            'attendance' => $result['record'],
         ]);
     }
 

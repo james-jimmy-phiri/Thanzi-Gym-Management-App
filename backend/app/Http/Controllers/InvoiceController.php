@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\GymProfile;
 use App\Models\Invoice;
 use App\Models\Member;
-use App\Models\MessageLog;
 use App\Services\BillingService;
+use App\Services\MessageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -96,20 +97,32 @@ class InvoiceController extends Controller
         return back()->with('success', 'Invoice cancelled.');
     }
 
-    public function send(Invoice $invoice, Request $request): RedirectResponse
+    public function send(Invoice $invoice, Request $request, MessageService $messages): RedirectResponse
     {
-        MessageLog::query()->create([
-            'member_id' => $invoice->member_id,
+        $invoice->loadMissing('member');
+        $member = $invoice->member;
+        $gym = GymProfile::current();
+
+        $body = $messages->renderTemplate('invoice', [
+            'name' => $member->first_name,
+            'invoice_number' => $invoice->invoice_number,
+            'amount' => number_format((float) $invoice->total, 2),
+            'due_date' => $invoice->due_on?->toDateString(),
+            'gym_name' => $gym->name,
+            'gym_contact' => $gym->phone ?: $gym->whatsapp_number,
+        ]) ?? "Invoice {$invoice->invoice_number} for {$gym->currency} {$invoice->total} is due {$invoice->due_on?->toDateString()}. — {$gym->name}";
+
+        $messages->queue([
+            'member_id' => $member->id,
             'channel' => 'whatsapp',
             'type' => 'invoice',
-            'recipient' => $invoice->member->phone,
-            'body' => "Invoice {$invoice->invoice_number} for MWK {$invoice->total} is due {$invoice->due_on?->toDateString()}.",
+            'recipient' => $member->phone,
+            'body' => $body,
             'document_type' => Invoice::class,
             'document_id' => $invoice->id,
-            'status' => 'queued',
             'sent_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Invoice queued for WhatsApp delivery (provider pending). Download remains available.');
+        return back()->with('success', 'Invoice queued for WhatsApp delivery. Download remains available as a fallback.');
     }
 }
