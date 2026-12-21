@@ -16,12 +16,28 @@ export default function InvoiceShow({ invoice, gym }: InvoiceShowProps) {
     const canSend = ['admin', 'owner', 'manager', 'reception'].includes(
         user.role ?? '',
     );
+    const canCancel =
+        ['admin', 'owner', 'manager'].includes(user.role ?? '') &&
+        ['draft', 'issued', 'overdue'].includes(invoice.status) &&
+        Number(invoice.amount_paid ?? 0) === 0;
     const currency = gym?.currency ?? 'MWK';
     const money = (value: string | number) =>
         `${currency} ${Number(value).toLocaleString()}`;
 
     const sendInvoice = () => {
         router.post(route('invoices.send', invoice.id), {}, { preserveScroll: true });
+    };
+
+    const cancelInvoice = () => {
+        const reason = window.prompt('Reason for cancelling this invoice');
+        if (!reason) {
+            return;
+        }
+        router.post(
+            route('invoices.cancel', invoice.id),
+            { reason },
+            { preserveScroll: true },
+        );
     };
 
     return (
@@ -158,6 +174,14 @@ export default function InvoiceShow({ invoice, gym }: InvoiceShowProps) {
                             >
                                 Print
                             </button>
+                            {canCancel && (
+                                <button
+                                    onClick={cancelInvoice}
+                                    className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white"
+                                >
+                                    Cancel invoice
+                                </button>
+                            )}
                             {canSend && (
                                 <button
                                     onClick={sendInvoice}

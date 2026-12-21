@@ -56,7 +56,7 @@ class AttendanceApiController extends Controller
         $data = $request->validate([
             'member_id' => ['required', 'exists:members,id'],
             'date' => ['required', 'date'],
-            'status' => ['required', Rule::in(['present', 'absent', 'late', 'excused', 'not_marked'])],
+            'status' => ['required', Rule::in(['present', 'absent', 'late', 'excused'])],
             'source' => ['nullable', Rule::in(['trainer', 'app', 'qr'])],
             'notes' => ['nullable', 'string'],
         ]);

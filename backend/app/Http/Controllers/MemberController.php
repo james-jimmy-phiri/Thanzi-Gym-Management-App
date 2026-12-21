@@ -132,6 +132,81 @@ class MemberController extends Controller
         ]);
     }
 
+    public function statement(Request $request, Member $member): Response
+    {
+        $from = $request->date('from');
+        $to = $request->date('to') ?? now();
+
+        $member->load([
+            'invoices' => fn ($query) => $query->latest('issued_on'),
+            'payments' => fn ($query) => $query->latest('paid_on'),
+            'accountAdjustments' => fn ($query) => $query->latest(),
+        ]);
+
+        $invoices = $member->invoices;
+        $payments = $member->payments->where('status', 'confirmed');
+        $adjustments = $member->accountAdjustments;
+
+        $billedBefore = (float) $invoices
+            ->filter(fn ($invoice) => $invoice->status !== 'cancelled' && (! $from || ($invoice->issued_on && $invoice->issued_on->lt($from))))
+            ->sum('total');
+
+        $paidBefore = (float) $payments
+            ->filter(fn ($payment) => ! $from || $payment->paid_on?->lt($from))
+            ->sum('amount');
+
+        $opening = $billedBefore - $paidBefore;
+
+        $transactions = collect()
+            ->merge($invoices->map(fn ($invoice) => [
+                'date' => $invoice->issued_on ?? $invoice->created_at,
+                'type' => 'invoice',
+                'reference' => $invoice->invoice_number,
+                'description' => 'Invoice '.$invoice->invoice_number,
+                'debit' => (float) $invoice->total,
+                'credit' => 0,
+                'status' => $invoice->status,
+            ]))
+            ->merge($payments->map(fn ($payment) => [
+                'date' => $payment->paid_on,
+                'type' => 'payment',
+                'reference' => $payment->receipt_number,
+                'description' => ucfirst(str_replace('_', ' ', $payment->method)).' payment',
+                'debit' => 0,
+                'credit' => (float) $payment->amount,
+                'status' => $payment->status,
+            ]))
+            ->merge($adjustments->map(fn ($adjustment) => [
+                'date' => $adjustment->created_at,
+                'type' => 'adjustment',
+                'reference' => 'ADJ-'.$adjustment->id,
+                'description' => $adjustment->reason,
+                'debit' => $adjustment->type === 'debit' ? (float) $adjustment->amount : 0,
+                'credit' => $adjustment->type === 'credit' ? (float) $adjustment->amount : 0,
+                'status' => 'posted',
+            ]))
+            ->filter(fn ($transaction) => (! $from || $transaction['date']?->gte($from)) && (! $to || $transaction['date']?->lte($to->copy()->endOfDay())))
+            ->sortBy('date')
+            ->values();
+
+        $closing = $opening + $transactions->sum('debit') - $transactions->sum('credit');
+
+        return Inertia::render('Members/Statement', [
+            'member' => $member,
+            'transactions' => $transactions,
+            'summary' => [
+                'opening' => $opening,
+                'closing' => $closing,
+                'billed' => $transactions->where('type', 'invoice')->sum('debit'),
+                'paid' => $transactions->where('type', 'payment')->sum('credit'),
+            ],
+            'filters' => [
+                'from' => $from?->toDateString(),
+                'to' => $to->toDateString(),
+            ],
+        ]);
+    }
+
     public function edit(Member $member): Response
     {
         $member->load('currentMembership');

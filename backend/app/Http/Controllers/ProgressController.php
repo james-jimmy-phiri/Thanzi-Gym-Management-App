@@ -15,7 +15,7 @@ class ProgressController extends Controller
     public function index(Request $request): Response
     {
         $memberId = $request->integer('member_id') ?: null;
-        $member = $memberId ? Member::query()->with(['progressGoals', 'progressEntries.trainer'])->find($memberId) : null;
+        $member = $memberId ? Member::query()->with(['progressGoals', 'progressEntries.trainer', 'progressReports'])->find($memberId) : null;
 
         return Inertia::render('Progress/Index', [
             'members' => Member::query()->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'member_number']),

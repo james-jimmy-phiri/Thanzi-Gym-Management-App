@@ -77,6 +77,11 @@ class Member extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function accountAdjustments(): HasMany
+    {
+        return $this->hasMany(AccountAdjustment::class);
+    }
+
     public function progressEntries(): HasMany
     {
         return $this->hasMany(ProgressEntry::class);
@@ -85,6 +90,11 @@ class Member extends Model
     public function progressGoals(): HasMany
     {
         return $this->hasMany(ProgressGoal::class);
+    }
+
+    public function progressReports(): HasMany
+    {
+        return $this->hasMany(ProgressReport::class);
     }
 
     public function lastAttendance(): HasOne

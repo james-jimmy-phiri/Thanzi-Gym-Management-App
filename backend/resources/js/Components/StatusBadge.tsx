@@ -21,6 +21,7 @@ const colors: Record<string, string> = {
     excused: 'bg-purple-100 text-purple-800',
     not_marked: 'bg-gray-100 text-gray-700',
     cancelled: 'bg-gray-100 text-gray-700',
+    reversed: 'bg-orange-100 text-orange-800',
 };
 
 export default function StatusBadge({ status }: { status?: string | null }) {

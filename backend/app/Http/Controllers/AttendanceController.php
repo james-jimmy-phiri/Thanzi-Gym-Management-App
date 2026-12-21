@@ -69,7 +69,7 @@ class AttendanceController extends Controller
         $data = $request->validate([
             'member_id' => ['required', 'exists:members,id'],
             'date' => ['required', 'date'],
-            'status' => ['required', Rule::in(['present', 'absent', 'late', 'excused', 'not_marked'])],
+            'status' => ['required', Rule::in(['present', 'absent', 'late', 'excused'])],
             'notes' => ['nullable', 'string'],
             'reason' => ['nullable', 'string', 'max:255'],
         ]);

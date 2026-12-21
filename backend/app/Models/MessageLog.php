@@ -26,6 +26,11 @@ class MessageLog extends Model
         return $this->belongsTo(Member::class);
     }
 
+    public function sentBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sent_by');
+    }
+
     public function document(): MorphTo
     {
         return $this->morphTo();

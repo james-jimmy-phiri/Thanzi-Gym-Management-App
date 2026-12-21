@@ -12,6 +12,7 @@ interface Payment {
     paid_on: string;
     reference?: string | null;
     status: string;
+    reversed_at?: string | null;
     member?: {
         id: number;
         member_number: string;
@@ -37,6 +38,7 @@ export default function PaymentsIndex({ payments, gym }: PaymentsIndexProps) {
         user.role ?? '',
     );
     const canSend = canRecord;
+    const canReverse = ['admin', 'owner', 'manager'].includes(user.role ?? '');
     const currency = gym?.currency ?? 'MWK';
     const money = (value: string | number) =>
         `${currency} ${Number(value).toLocaleString()}`;
@@ -46,6 +48,18 @@ export default function PaymentsIndex({ payments, gym }: PaymentsIndexProps) {
             return;
         }
         router.post(route('payments.send', payment.id), {}, { preserveScroll: true });
+    };
+
+    const reversePayment = (payment: Payment) => {
+        const reason = window.prompt(`Reason for reversing ${payment.receipt_number}`);
+        if (!reason) {
+            return;
+        }
+        router.post(
+            route('payments.reverse', payment.id),
+            { reason },
+            { preserveScroll: true },
+        );
     };
 
     return (
@@ -117,14 +131,26 @@ export default function PaymentsIndex({ payments, gym }: PaymentsIndexProps) {
                                                 <StatusBadge status={payment.status} />
                                             </td>
                                             <td className="px-4 py-3 text-right">
-                                                {canSend && (
-                                                    <button
-                                                        onClick={() => sendReceipt(payment)}
-                                                        className="text-indigo-600 hover:underline"
-                                                    >
-                                                        Send
-                                                    </button>
-                                                )}
+                                                <div className="flex justify-end gap-3">
+                                                    {canSend && payment.status === 'confirmed' && (
+                                                        <button
+                                                            onClick={() => sendReceipt(payment)}
+                                                            className="text-indigo-600 hover:underline"
+                                                        >
+                                                            Send
+                                                        </button>
+                                                    )}
+                                                    {canReverse &&
+                                                        payment.status === 'confirmed' &&
+                                                        !payment.reversed_at && (
+                                                            <button
+                                                                onClick={() => reversePayment(payment)}
+                                                                className="text-red-600 hover:underline"
+                                                            >
+                                                                Reverse
+                                                            </button>
+                                                        )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}

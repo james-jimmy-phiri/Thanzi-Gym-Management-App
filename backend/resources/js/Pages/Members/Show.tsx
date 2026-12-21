@@ -357,14 +357,22 @@ export default function MemberShow({
                             ← Back to clients
                         </Link>
                         {canSeeFinance && (
-                            <Link
-                                href={route('payments.create', {
-                                    member_id: member.id,
-                                })}
-                                className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white"
-                            >
-                                Record payment
-                            </Link>
+                            <div className="flex gap-3">
+                                <Link
+                                    href={route('members.statement', member.id)}
+                                    className="rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-gray-300"
+                                >
+                                    Statement
+                                </Link>
+                                <Link
+                                    href={route('payments.create', {
+                                        member_id: member.id,
+                                    })}
+                                    className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white"
+                                >
+                                    Record payment
+                                </Link>
+                            </div>
                         )}
                     </div>
                 </div>

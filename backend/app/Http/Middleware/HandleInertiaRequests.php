@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\GymProfile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -30,7 +31,9 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $gym = GymProfile::query()->first();
+        $gym = Schema::hasTable('gym_profiles')
+            ? GymProfile::query()->first()
+            : null;
 
         return [
             ...parent::share($request),

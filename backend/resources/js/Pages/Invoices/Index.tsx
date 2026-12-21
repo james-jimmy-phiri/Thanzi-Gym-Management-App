@@ -58,7 +58,14 @@ export default function InvoicesIndex({ invoices, members, filters, gym }: Invoi
 
     const submitInvoice = (event: FormEvent) => {
         event.preventDefault();
-        invoiceForm.post(route('invoices.store'), { preserveScroll: true });
+        router.get(
+            route('invoices.create'),
+            {
+                member_id: invoiceForm.data.member_id,
+                period_start: invoiceForm.data.period_start,
+            },
+            { preserveScroll: true },
+        );
     };
 
     const applyStatus = (status: string) => {
@@ -113,7 +120,7 @@ export default function InvoicesIndex({ invoices, members, filters, gym }: Invoi
                                 disabled={invoiceForm.processing}
                                 className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white"
                             >
-                                Issue membership invoice
+                                Preview invoice
                             </button>
                             <p className="self-center text-xs text-gray-500 sm:col-span-1">
                                 Uses the client&apos;s active rate plan.

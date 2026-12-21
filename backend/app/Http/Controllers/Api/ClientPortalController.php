@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\GymProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,6 +24,7 @@ class ClientPortalController extends Controller
         ])->first();
 
         return response()->json([
+            'gym' => GymProfile::current()->only(['name', 'currency', 'whatsapp_number']),
             'member' => [
                 'id' => $member->id,
                 'member_number' => $member->member_number,

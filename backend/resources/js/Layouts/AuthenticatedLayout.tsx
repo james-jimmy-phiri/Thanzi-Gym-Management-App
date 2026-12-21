@@ -27,10 +27,14 @@ export default function Authenticated({
             ? [
                   { name: 'invoices.index', label: 'Invoices' },
                   { name: 'payments.index', label: 'Payments' },
+                  { name: 'messages.index', label: 'Messages' },
               ]
             : []),
         ...(can('admin', 'owner', 'manager', 'trainer')
             ? [{ name: 'progress.index', label: 'Progress' }]
+            : []),
+        ...(can('admin', 'owner', 'manager', 'auditor')
+            ? [{ name: 'reports.index', label: 'Reports' }]
             : []),
         ...(can('admin', 'owner', 'manager')
             ? [

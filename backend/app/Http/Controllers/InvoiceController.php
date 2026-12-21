@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Invoice;
 use App\Models\Member;
 use App\Models\MessageLog;
@@ -29,6 +30,30 @@ class InvoiceController extends Controller
         ]);
     }
 
+    public function create(Request $request, BillingService $billing): Response
+    {
+        $data = $request->validate([
+            'member_id' => ['required', 'exists:members,id'],
+            'period_start' => ['nullable', 'date'],
+        ]);
+
+        $member = Member::query()->findOrFail($data['member_id']);
+        $preview = $billing->previewMembershipInvoice(
+            $member,
+            isset($data['period_start']) ? $request->date('period_start') : null,
+        );
+
+        return Inertia::render('Invoices/Create', [
+            'preview' => $preview,
+            'payload' => [
+                'member_id' => $member->id,
+                'period_start' => isset($data['period_start'])
+                    ? $request->date('period_start')->toDateString()
+                    : null,
+            ],
+        ]);
+    }
+
     public function show(Invoice $invoice): Response
     {
         $invoice->load('member', 'lines', 'allocations.payment');
@@ -53,6 +78,22 @@ class InvoiceController extends Controller
         );
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice issued.');
+    }
+
+    public function cancel(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        abort_if((float) $invoice->amount_paid > 0, 422, 'Reverse allocated payments before cancelling this invoice.');
+        abort_unless(in_array($invoice->status, ['draft', 'issued', 'overdue'], true), 422, 'Invoice cannot be cancelled.');
+
+        $before = $invoice->toArray();
+        $invoice->update(['status' => 'cancelled']);
+        AuditLog::record('invoice.cancelled', Invoice::class, $invoice->id, $before, $invoice->fresh()->toArray(), $data['reason']);
+
+        return back()->with('success', 'Invoice cancelled.');
     }
 
     public function send(Invoice $invoice, Request $request): RedirectResponse

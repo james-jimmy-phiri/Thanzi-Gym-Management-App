@@ -48,7 +48,26 @@ class PaymentController extends Controller
             'invoice_id' => ['nullable', 'exists:invoices,id'],
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string'],
+            'confirm_duplicate' => ['nullable', 'boolean'],
         ]);
+
+        $duplicate = Payment::query()
+            ->where('member_id', $data['member_id'])
+            ->where('amount', $data['amount'])
+            ->whereDate('paid_on', $data['paid_on'])
+            ->where('status', 'confirmed')
+            ->when(
+                filled($data['reference'] ?? null),
+                fn ($query) => $query->where('reference', $data['reference']),
+                fn ($query) => $query->where('method', $data['method'])->whereNull('reference')
+            )
+            ->exists();
+
+        if ($duplicate && ! $request->boolean('confirm_duplicate')) {
+            return back()
+                ->withErrors(['reference' => 'A similar payment already exists. Confirm to record it anyway.'])
+                ->withInput();
+        }
 
         $payment = $billing->recordPayment(
             Member::query()->findOrFail($data['member_id']),
@@ -62,6 +81,17 @@ class PaymentController extends Controller
         );
 
         return redirect()->route('payments.index')->with('success', "Receipt {$payment->receipt_number} recorded.");
+    }
+
+    public function reverse(Request $request, Payment $payment, BillingService $billing): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        $billing->reversePayment($payment, $data['reason']);
+
+        return back()->with('success', "Payment {$payment->receipt_number} reversed.");
     }
 
     public function send(Payment $payment, Request $request): RedirectResponse

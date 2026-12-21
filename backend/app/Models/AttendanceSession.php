@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 
 class AttendanceSession extends Model
 {
-    protected $fillable = ['session_date', 'name', 'trainer_id', 'starts_at', 'ends_at'];
+    protected $fillable = ['dedupe_key', 'session_date', 'name', 'trainer_id', 'starts_at', 'ends_at'];
 
     protected function casts(): array
     {
@@ -30,7 +30,12 @@ class AttendanceSession extends Model
 
     public static function openGymFor(Carbon|string $date, ?int $trainerId = null): self
     {
+        $dateString = $date instanceof Carbon ? $date->toDateString() : $date;
+
         return static::query()->firstOrCreate(
+            [
+                'dedupe_key' => implode('|', [$dateString, 'Open gym', $trainerId ?? 0]),
+            ],
             [
                 'session_date' => $date,
                 'name' => 'Open gym',

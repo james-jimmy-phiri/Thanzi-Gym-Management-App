@@ -4,8 +4,8 @@ import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import StatusBadge from '@/Components/StatusBadge';
 import TextInput from '@/Components/TextInput';
-import { PageProps } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
+import { PageProps, User } from '@/types';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -42,6 +42,16 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
         notes: '',
     });
 
+    const reportForm = useForm({
+        member_id: member?.id ?? '',
+        period_type: 'weekly',
+        period_start: today,
+        trainer_comment: '',
+    });
+
+    const user = usePage().props.auth.user as User;
+    const canApprove = ['admin', 'owner', 'manager'].includes(user.role ?? '');
+
     const selectMember = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -60,6 +70,19 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
     const submitEntry = (event: FormEvent) => {
         event.preventDefault();
         entryForm.post(route('progress.entries.store'), { preserveScroll: true });
+    };
+
+    const submitReport = (event: FormEvent) => {
+        event.preventDefault();
+        reportForm.post(route('progress.reports.store'), { preserveScroll: true });
+    };
+
+    const approveReport = (reportId: number) => {
+        router.post(route('progress.reports.approve', reportId), {}, { preserveScroll: true });
+    };
+
+    const sendReport = (reportId: number) => {
+        router.post(route('progress.reports.send', reportId), {}, { preserveScroll: true });
     };
 
     const entries = [...(member?.progress_entries ?? [])].sort(
@@ -153,6 +176,85 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
                                     </div>
                                 </section>
                             </div>
+
+                            <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200">
+                                <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                                    <div>
+                                        <h3 className="font-semibold text-gray-900">Progress reports</h3>
+                                        <p className="text-sm text-gray-500">
+                                            Generate a weekly or monthly report, approve it, then queue WhatsApp delivery.
+                                        </p>
+                                    </div>
+                                    <form onSubmit={submitReport} className="grid gap-3 sm:grid-cols-4">
+                                        <select
+                                            className="rounded-md border-gray-300 text-sm"
+                                            value={reportForm.data.period_type}
+                                            onChange={(e) => reportForm.setData('period_type', e.target.value)}
+                                        >
+                                            <option value="weekly">Weekly</option>
+                                            <option value="monthly">Monthly</option>
+                                        </select>
+                                        <input
+                                            type="date"
+                                            className="rounded-md border-gray-300 text-sm"
+                                            value={reportForm.data.period_start}
+                                            onChange={(e) => reportForm.setData('period_start', e.target.value)}
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="Coach note"
+                                            className="rounded-md border-gray-300 text-sm"
+                                            value={reportForm.data.trainer_comment}
+                                            onChange={(e) => reportForm.setData('trainer_comment', e.target.value)}
+                                        />
+                                        <PrimaryButton disabled={reportForm.processing}>
+                                            Generate draft
+                                        </PrimaryButton>
+                                    </form>
+                                </div>
+
+                                <div className="space-y-2">
+                                    {(member.progress_reports ?? []).length === 0 && (
+                                        <p className="text-sm text-gray-500">No reports generated.</p>
+                                    )}
+                                    {[...(member.progress_reports ?? [])]
+                                        .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+                                        .map((report: any) => (
+                                            <div
+                                                key={report.id}
+                                                className="flex flex-col gap-3 rounded-md border border-gray-100 p-3 sm:flex-row sm:items-center sm:justify-between"
+                                            >
+                                                <div>
+                                                    <p className="font-medium text-gray-900">
+                                                        {report.period_type} report · {date(report.period_start)} – {date(report.period_end)}
+                                                    </p>
+                                                    <p className="text-xs text-gray-500">
+                                                        {report.trainer_comment ?? 'No coach note'}
+                                                    </p>
+                                                </div>
+                                                <div className="flex items-center gap-3">
+                                                    <StatusBadge status={report.status} />
+                                                    {canApprove && report.status === 'draft' && (
+                                                        <button
+                                                            onClick={() => approveReport(report.id)}
+                                                            className="rounded-md bg-gray-900 px-3 py-1.5 text-xs font-medium text-white"
+                                                        >
+                                                            Approve
+                                                        </button>
+                                                    )}
+                                                    {report.status === 'approved' && (
+                                                        <button
+                                                            onClick={() => sendReport(report.id)}
+                                                            className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white"
+                                                        >
+                                                            Send WhatsApp
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                </div>
+                            </section>
 
                             <div className="grid gap-6 lg:grid-cols-3">
                                 <form

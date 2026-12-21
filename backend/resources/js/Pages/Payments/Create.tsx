@@ -50,6 +50,7 @@ export default function PaymentCreate({ members, invoices, prefill, gym }: Payme
         paid_on: today,
         reference: '',
         notes: '',
+        confirm_duplicate: false,
     });
 
     const clientInvoices = invoices.filter(
@@ -166,6 +167,18 @@ export default function PaymentCreate({ members, invoices, prefill, gym }: Payme
                             <InputError message={form.errors.reference} />
                         </div>
                     </div>
+
+                    <label className="flex items-center gap-2 text-sm text-gray-700">
+                        <input
+                            type="checkbox"
+                            checked={form.data.confirm_duplicate}
+                            onChange={(event) =>
+                                form.setData('confirm_duplicate', event.target.checked)
+                            }
+                        />
+                        I confirm this is not a duplicate payment
+                    </label>
+                    <InputError message={form.errors.reference} />
 
                     <div>
                         <InputLabel value="Notes" />
