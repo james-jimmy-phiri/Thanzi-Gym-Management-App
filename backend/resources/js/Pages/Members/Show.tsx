@@ -1,0 +1,374 @@
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import StatusBadge from '@/Components/StatusBadge';
+import { PageProps, User } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ReactNode } from 'react';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type MemberShowProps = PageProps<{
+    member: any;
+    balance: string;
+    qrSvg: string;
+    alerts: string[];
+    canSeeFinance: boolean;
+}>;
+
+const date = (value?: string | null) =>
+    value ? new Date(value).toLocaleDateString() : '—';
+
+const money = (value: string | number | null | undefined, currency = 'MWK') =>
+    `${currency} ${Number(value ?? 0).toLocaleString()}`;
+
+function Section({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) {
+    return (
+        <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200">
+            <h3 className="mb-4 font-semibold text-gray-900">{title}</h3>
+            {children}
+        </section>
+    );
+}
+
+export default function MemberShow({
+    member,
+    balance,
+    qrSvg,
+    alerts,
+    canSeeFinance,
+    gym,
+}: MemberShowProps) {
+    const user = usePage().props.auth.user as User;
+    const canWrite = ['admin', 'owner', 'manager', 'reception'].includes(
+        user.role ?? '',
+    );
+    const currency = gym?.currency ?? 'MWK';
+    const membership = member.current_membership;
+
+    return (
+        <AuthenticatedLayout
+            header={
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                            {member.first_name} {member.last_name}
+                        </h2>
+                        <p className="text-sm text-gray-500">
+                            {member.member_number} · {member.phone}
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <StatusBadge status={member.status} />
+                        {canWrite && (
+                            <Link
+                                href={route('members.edit', member.id)}
+                                className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white"
+                            >
+                                Edit client
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            }
+        >
+            <Head title={`${member.first_name} ${member.last_name}`} />
+
+            <div className="py-8">
+                <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+                    {alerts.length > 0 && (
+                        <div className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+                            {alerts.map((alert) => (
+                                <p key={alert}>{alert}</p>
+                            ))}
+                        </div>
+                    )}
+
+                    <div className="grid gap-6 lg:grid-cols-3">
+                        <Section title="Profile">
+                            <dl className="space-y-3 text-sm">
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Email</dt>
+                                    <dd>{member.email ?? '—'}</dd>
+                                </div>
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Joined</dt>
+                                    <dd>{date(member.joined_on)}</dd>
+                                </div>
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Trainer</dt>
+                                    <dd>{member.trainer?.name ?? 'Unassigned'}</dd>
+                                </div>
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Emergency</dt>
+                                    <dd>
+                                        {member.emergency_name ?? '—'}{' '}
+                                        {member.emergency_phone ?? ''}
+                                    </dd>
+                                </div>
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">WhatsApp</dt>
+                                    <dd>
+                                        {member.whatsapp_opt_in
+                                            ? 'Opted in'
+                                            : 'Opted out'}
+                                    </dd>
+                                </div>
+                            </dl>
+                            {member.notes && (
+                                <p className="mt-4 rounded-md bg-gray-50 p-3 text-sm text-gray-700">
+                                    {member.notes}
+                                </p>
+                            )}
+                        </Section>
+
+                        <Section title="Membership & QR">
+                            <div
+                                className="mb-4 flex justify-center rounded-md border border-gray-100 p-4 [&>svg]:h-40 [&>svg]:w-40"
+                                dangerouslySetInnerHTML={{ __html: qrSvg }}
+                            />
+                            <dl className="space-y-3 text-sm">
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Plan</dt>
+                                    <dd>
+                                        {membership?.rate_plan?.name ?? '—'}
+                                    </dd>
+                                </div>
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Rate</dt>
+                                    <dd>
+                                        {money(membership?.agreed_rate, currency)}{' '}
+                                        / {membership?.frequency ?? '—'}
+                                    </dd>
+                                </div>
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Starts</dt>
+                                    <dd>{date(membership?.starts_on)}</dd>
+                                </div>
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Ends</dt>
+                                    <dd>{date(membership?.ends_on)}</dd>
+                                </div>
+                                {canSeeFinance && (
+                                    <div className="flex justify-between border-t border-gray-100 pt-3 font-medium">
+                                        <dt>Balance</dt>
+                                        <dd>{money(balance, currency)}</dd>
+                                    </div>
+                                )}
+                            </dl>
+                        </Section>
+
+                        <Section title="Identifiers">
+                            <div className="space-y-2 text-sm">
+                                {(member.identifiers ?? []).length === 0 && (
+                                    <p className="text-gray-500">
+                                        No identifiers registered.
+                                    </p>
+                                )}
+                                {(member.identifiers ?? []).map((identifier: any) => (
+                                    <div
+                                        key={identifier.id}
+                                        className="flex items-center justify-between rounded-md border border-gray-100 px-3 py-2"
+                                    >
+                                        <span>{identifier.type}</span>
+                                        <StatusBadge
+                                            status={
+                                                identifier.is_active
+                                                    ? 'active'
+                                                    : 'inactive'
+                                            }
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </Section>
+                    </div>
+
+                    {canSeeFinance && (
+                        <div className="grid gap-6 lg:grid-cols-2">
+                            <Section title="Invoices">
+                                <div className="space-y-2">
+                                    {(member.invoices ?? []).length === 0 && (
+                                        <p className="text-sm text-gray-500">
+                                            No invoices yet.
+                                        </p>
+                                    )}
+                                    {(member.invoices ?? []).map((invoice: any) => (
+                                        <Link
+                                            key={invoice.id}
+                                            href={route('invoices.show', invoice.id)}
+                                            className="flex items-center justify-between rounded-md border border-gray-100 p-3 hover:bg-gray-50"
+                                        >
+                                            <div>
+                                                <p className="font-medium text-indigo-700">
+                                                    {invoice.invoice_number}
+                                                </p>
+                                                <p className="text-xs text-gray-500">
+                                                    Due {date(invoice.due_on)}
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="font-medium">
+                                                    {money(invoice.total, currency)}
+                                                </p>
+                                                <StatusBadge status={invoice.status} />
+                                            </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            </Section>
+
+                            <Section title="Payments">
+                                <div className="space-y-2">
+                                    {(member.payments ?? []).length === 0 && (
+                                        <p className="text-sm text-gray-500">
+                                            No payments yet.
+                                        </p>
+                                    )}
+                                    {(member.payments ?? []).map((payment: any) => (
+                                        <div
+                                            key={payment.id}
+                                            className="flex items-center justify-between rounded-md border border-gray-100 p-3"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {payment.receipt_number}
+                                                </p>
+                                                <p className="text-xs text-gray-500">
+                                                    {payment.method} ·{' '}
+                                                    {date(payment.paid_on)}
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="font-medium">
+                                                    {money(payment.amount, currency)}
+                                                </p>
+                                                <StatusBadge status={payment.status} />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </Section>
+                        </div>
+                    )}
+
+                    <div className="grid gap-6 lg:grid-cols-2">
+                        <Section title="Attendance history">
+                            <div className="space-y-2">
+                                {(member.attendance_records ?? []).length === 0 && (
+                                    <p className="text-sm text-gray-500">
+                                        No attendance records yet.
+                                    </p>
+                                )}
+                                {(member.attendance_records ?? [])
+                                    .slice(0, 10)
+                                    .map((record: any) => (
+                                        <div
+                                            key={record.id}
+                                            className="flex items-center justify-between rounded-md border border-gray-100 p-3 text-sm"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {date(record.session?.session_date)}
+                                                </p>
+                                                <p className="text-xs text-gray-500">
+                                                    {record.session?.name} ·{' '}
+                                                    {record.source}
+                                                </p>
+                                            </div>
+                                            <StatusBadge status={record.status} />
+                                        </div>
+                                    ))}
+                            </div>
+                        </Section>
+
+                        <Section title="Progress">
+                            <div className="space-y-4">
+                                <div>
+                                    <h4 className="mb-2 text-sm font-medium text-gray-700">
+                                        Goals
+                                    </h4>
+                                    {(member.progress_goals ?? []).length === 0 ? (
+                                        <p className="text-sm text-gray-500">
+                                            No goals recorded.
+                                        </p>
+                                    ) : (
+                                        member.progress_goals.map((goal: any) => (
+                                            <div
+                                                key={goal.id}
+                                                className="mb-2 rounded-md border border-gray-100 p-3 text-sm"
+                                            >
+                                                <div className="flex justify-between">
+                                                    <span className="font-medium">
+                                                        {goal.goal}
+                                                    </span>
+                                                    <StatusBadge status={goal.status} />
+                                                </div>
+                                                <p className="text-xs text-gray-500">
+                                                    Target: {goal.target ?? '—'} by{' '}
+                                                    {date(goal.target_on)}
+                                                </p>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                                <div>
+                                    <h4 className="mb-2 text-sm font-medium text-gray-700">
+                                        Recent entries
+                                    </h4>
+                                    {(member.progress_entries ?? []).length === 0 ? (
+                                        <p className="text-sm text-gray-500">
+                                            No progress entries yet.
+                                        </p>
+                                    ) : (
+                                        member.progress_entries
+                                            .slice(0, 8)
+                                            .map((entry: any) => (
+                                                <div
+                                                    key={entry.id}
+                                                    className="mb-2 flex justify-between rounded-md border border-gray-100 p-3 text-sm"
+                                                >
+                                                    <div>
+                                                        <p className="font-medium">
+                                                            {entry.metric}:{' '}
+                                                            {entry.value}{' '}
+                                                            {entry.unit ?? ''}
+                                                        </p>
+                                                        <p className="text-xs text-gray-500">
+                                                            {date(entry.measured_on)}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            ))
+                                    )}
+                                </div>
+                            </div>
+                        </Section>
+                    </div>
+
+                    <div className="flex justify-between">
+                        <Link
+                            href={route('members.index')}
+                            className="text-sm text-gray-600 hover:underline"
+                        >
+                            ← Back to clients
+                        </Link>
+                        {canSeeFinance && (
+                            <Link
+                                href={route('payments.create', {
+                                    member_id: member.id,
+                                })}
+                                className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white"
+                            >
+                                Record payment
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}

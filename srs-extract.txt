@@ -1,0 +1,1172 @@
+
+Thanzi GYM MANAGEMENT SYSTEMSOFTWARE REQUIREMENTS SPECIFICATIONClient Review and Project Scoping DraftVersion 0.2  |  December 2026Prepared for: TimothyPrepared by: Jimmy PhiriCONFIDENTIAL — FOR REQUIREMENTS REVIEW, 
+NOT A FINAL CONTRACT
+
+Document Control
+Item
+Details
+Document title
+Thanzi Gym Management System — Software Requirements Specification (GMS-SRS)
+Version / status
+0.1 Client Review Draft; requirements subject to confirmation
+Purpose
+Define the proposed system, user roles, functional and non-functional requirements, workflows, interfaces, data entities and delivery scope before commercial quotation.
+Primary client priorities
+Client attendance; billing and invoicing; payment, receipts and account balances; client progress reports and motivation; WhatsApp delivery.
+Target deployment
+Web portals for manager, reception and trainers; mobile app for clients and trainers; IoT devices in later phases.
+Currency and locale
+Malawi Kwacha (MWK) by default; configurable dates, timezone and gym-specific settings.
+Approval status
+Pending client review and sign-off
+
+Revision History
+Date
+Version
+Description
+Author
+21/12/2026
+0.1
+Initial client review draft based on client-provided priorities and proposed enhancements
+System Development Team
+21/12/2026
+0.2
+Added priority summary, mobile app, technology and IoT proposal, diagrams and escalation matrix
+System Development Team
+
+Contents
+Definitions, Acronyms and Abbreviations
+Client Priorities Summary
+1. Introduction
+2. Overall Description
+3. Requirements Specification
+4. Screen-by-Screen Functional Description
+5. Use Cases and Workflows
+6. Data and Database Entities
+7. Interface Requirements
+8. Implementation Responsibilities
+9. Key Stakeholders
+10. Mobile App, Technology and IoT Proposal
+11. Implementation Scope and Roadmap
+12. Risks, Assumptions and Dependencies
+13. Acceptance and Sign-Off
+Annex A: Requirements Traceability
+Annex B: Quotation and Change Control
+Annex C: Support and Escalation Matrix
+References
+
+Definitions, Acronyms and Abbreviations
+Term
+Meaning
+GMS
+Gym Management System
+SRS
+Software Requirements Specification
+FR / NFR
+Functional Requirement / Non-Functional Requirement
+RBAC
+Role-Based Access Control
+QR
+Quick Response code used for member identification/check-in
+CRM
+Customer Relationship Management
+POS
+Point of Sale
+API
+Application Programming Interface
+MVP
+Minimum Viable Product / initial release
+MWK
+Malawi Kwacha
+WhatsApp delivery
+Sending approved business messages, invoices, receipts or reports through a supported WhatsApp Business/API provider or approved sending workflow
+Client / Member
+A person registered with the gym and holding a gym account or membership
+Trainer
+Gym staff member who records attendance and manages assigned fitness sessions/progress
+IoT
+Internet of Things: connected devices such as card readers and fingerprint terminals
+NFC
+Near Field Communication, used for tap cards
+SDK
+Software Development Kit supplied to connect to a device or service
+
+Client Priorities Summary
+These four areas are the highest priority. They must work and be accepted before any optional feature is started.
+Priority
+What the system will do
+Accepted when
+1. Client attendance
+Register clients (name, phone, date joined many more ); trainers tick who attended each day through the mobile app , or the trainer ; manager sees attendance reports.
+A trainer marks a day’s attendance, or the user scan or use attendance methods to show his or attendance and it appears in the manager’s report.
+2. Billing and invoicing
+Hold the gym’s rates; bill per day, week or month; send invoices to the client’s WhatsApp or through an email .
+Correct invoices are produced for all three periods and delivered.
+3. Payments, receipts and accounts
+Record payments to each client’s account; keep balances; send receipts to WhatsApp.
+Balance matches invoices less payments and the receipt is delivered.
+4. Progress reports
+Send weekly and monthly progress reports with motivation.
+A reviewed report reaches the client on schedule.
+
+1. Introduction
+1.1 Background
+Gyms need reliable day-to-day control over member registration, attendance, membership rates, billing, payment collection, receipts and communication. These activities are often handled through paper registers, spreadsheets and messaging applications. Disconnected records can cause missed attendance, incorrect balances, late renewals, difficulty tracing payments and limited visibility for managers.
+The Gym Management System (GMS) is proposed as a secure, modular business platform that centralises member records and gym operations. The initial release will prioritise the four areas identified by the client: attendance, billing and invoicing, payments and account management, and client progress reporting. WhatsApp is proposed as a convenient delivery channel for invoices, receipts, reports and motivational messages, subject to the chosen provider, account setup, template approvals and applicable messaging charges.
+1.2 Purpose
+This document describes the proposed system requirements in sufficient detail for client review, scope confirmation, solution design, estimation and preparation of a commercial quotation. It is not a final contract or an unconditional commitment to features whose third-party integrations, hardware or operating policies have not yet been confirmed.
+1.3 Project Objectives
+Maintain a single, searchable and accurate record for every gym client/member.
+Enable trainers to record daily attendance quickly and consistently, including attendance for assigned sessions or gym days.
+Give managers reliable attendance summaries, member activity and operational reports.
+Configure gym rates and billing rules for daily, weekly, monthly and other agreed membership periods.
+Generate invoices, account statements and receipts linked to the correct member account.
+Record and track payments, balances, arrears, credits and corrections with a traceable financial history.
+Send invoices, receipts, progress reports, reminders and approved motivational messages to clients through WhatsApp where integration is enabled.
+Record client fitness goals, measurements and progress updates, and provide weekly/monthly progress summaries.
+Reduce manual administration while protecting member data and financial records.
+1.4 Project Scope
+The proposed GMS includes a manager/admin web portal, a trainer portal and a client/member register. It will provide configurable membership rates, billing, invoices, payments, receipts, account balances, attendance records, progress tracking, reporting and communication. The first release is intended to support a single gym location unless multi-branch operation is confirmed as a requirement.
+Module
+Primary capabilities
+Release priority
+M1 — Platform, Gym Setup and User Access
+Gym profile, users, roles, settings, secure login, audit trail
+Foundation / Must
+M2 — Client Registration and Member Records
+Registration, profile, member number, contacts, status, membership details
+MVP / Must
+M3 — Attendance and Trainer Portal
+Daily attendance list, trainer marking, attendance history, manager reports
+MVP / Must
+M4 — Rates, Membership and Billing
+Rate catalogue, daily/weekly/monthly packages, invoices, billing periods
+MVP / Must
+M5 — Payments, Receipts and Member Accounts
+Payment entry, allocation, receipts, balances, arrears, account statements
+MVP / Must
+M6 — WhatsApp and Notifications
+Invoice/receipt/report delivery, reminders, delivery status, message logs
+MVP / Must subject to provider
+M7 — Client Progress and Motivation
+Fitness goals, progress entries, weekly/monthly summaries, motivational content
+MVP / Must
+M8 — Management Dashboard and Reports
+Attendance, revenue, arrears, renewals, progress and operational summaries
+MVP / Must
+M9 — Advanced Services
+Class booking, multi-branch, inventory, advanced analytics, other services
+Optional / Later phase
+M10 — Mobile App
+Client self-service and trainer attendance on Android and iOS
+Phase 6
+M11 — IoT Devices
+Barcode/QR, NFC cards, fingerprint, door access
+Phase 7
+
+1.5 Out of Scope Unless Separately Approved
+Door locks, turnstiles, fingerprint terminals and other hardware in the first release. They are planned as later phases (Section 10) and quoted separately.
+Automated payment collection from bank/mobile-money accounts or payment-provider API integration; initial scope may record verified payments manually.
+The mobile app in the first release. It is part of the proposal (Section 10) and is delivered after the core web system is accepted.
+Medical diagnosis, rehabilitation advice, prescribed diets, or automated health recommendations. Progress reports are informational and fitness-oriented only.
+Payroll, full accounting/ERP, tax filing, inventory/POS, class booking, nutrition management and multi-branch consolidation.
+WhatsApp Business API/provider charges, template approval, provider onboarding and messaging limits; these depend on the selected provider and client account.
+Data cleansing or large-scale migration of historical paper/spreadsheet records beyond an agreed import template and volume.
+Unlimited custom report design, unlimited message sending or changes to approved requirements after scope sign-off.
+2. Overall Description
+2.1 System Context
+GMS will act as the central operational record for the gym. Managers configure the gym, rates, users and reporting. Reception/admin staff register clients and maintain accounts. Trainers use their portal to view assigned clients or daily attendance lists and record attendance. The system calculates invoices based on configured rates, records payments and produces receipts and balances. A messaging service may deliver approved content through WhatsApp. Members may receive messages and, if included in a later phase, use a self-service portal.
+
+Actor / External Service
+Interaction with GMS
+Gym Owner / Manager
+Configure business rules; view dashboard, reports and financial summaries; manage staff and approve adjustments.
+Reception / Accounts Staff
+Register clients, generate bills, record payments, issue invoices and receipts, maintain account records within assigned permissions.
+Trainer
+View assigned attendance lists and record attendance; enter agreed progress notes and measurements for assigned clients.
+Client / Member
+Receives invoice, receipt, reminders and progress messages; may access self-service features if included.
+WhatsApp Business Provider / Messaging Service
+Delivers approved messages and may return delivery or failure status, depending on integration.
+Payment Provider / Bank (optional future integration)
+Provides payment confirmation or transaction data if a direct integration is separately approved.
+Hosting, Backup and Email Services
+Provide system hosting, secure storage, backup, monitoring and account/security notifications.
+
+2.2 User Roles and Characteristics
+Role
+Responsibilities and permitted access
+System Administrator
+Manage system configuration, accounts, roles, backups and technical settings; access sensitive data only when required and logged.
+Gym Owner / General Manager
+Full business oversight; dashboard and reports; configure rates and policies; manage users; review financial activity; approve specified adjustments.
+Gym Manager
+Manage client records, attendance operations, billing, reporting and staff workflow within granted permissions.
+Reception / Membership Officer
+Register clients, update permitted profile fields, assign membership/rate, generate invoices and communicate with clients.
+Accounts / Cashier
+Record payments, allocate them to invoices/accounts, issue receipts, view balances and daily cash reports; cannot silently delete posted transactions.
+Trainer
+View assigned client information needed for training, mark attendance, record fitness progress and produce assigned client reports; no access to full financial records unless granted.
+Read-Only Auditor / Owner Viewer
+View permitted records, reports and audit history without creating or altering transactions.
+Client / Member (optional portal)
+View own profile, membership, attendance, invoices, payments, receipts and published progress reports only.
+
+2.2.1 Permission Principles
+Users shall be assigned permissions according to job responsibilities and the principle of least privilege.
+Trainers shall not see full financial details by default; they may see membership/access status needed for attendance.
+Clients may only view their own records; access to another client’s data shall be prevented.
+Posted payments, receipts and invoices shall not be silently deleted. Corrections shall be recorded through reversal, void or adjustment actions with reasons and audit logs.
+Sensitive changes, refunds, discounts, account adjustments, role changes and exports shall be logged and, where configured, require manager approval.
+2.3 Operating Environment
+Responsive web application accessible on current desktop/laptop browsers, tablets and Android smartphones.
+Cloud or VPS hosting with HTTPS, database storage, file storage for optional client photos/documents, scheduled backups and monitoring.
+Internet connection required for normal cloud operation. Low-bandwidth screens and retry-safe actions should be prioritised.
+WhatsApp delivery requires a supported business messaging provider/account and client-approved sender identity; delivery cannot be guaranteed where the recipient number, network, template or provider is unavailable.
+2.3.1 Hardware and Software Needed
+User or component
+Minimum
+Notes
+Manager and reception
+Laptop or desktop, current browser, internet
+A printer is optional.
+Trainers
+Android smartphone or tablet
+Web first, mobile app later.
+Clients
+A phone with WhatsApp
+A smartphone is needed for the app.
+Server
+Linux VPS with HTTPS and daily off-site backups
+Size confirmed after member numbers are known.
+
+2.4 Design and Implementation Constraints
+All member, attendance, invoice and payment records must use a consistent member/account identifier.
+Design it that all the details all the Gym must be initially entered than hard coded , like Name of the gyme , owner , logos, location , gPS location , contact details and all other important details 
+For the Motivation I would like to have the clients able to set their gym calendarof the week were they can set s day and what they are supposed to be working at on that day and set notification reminder or welcoming reminder based on the day and what they are working that day , this can be saved locally in the local storage .
+Unique Member ID will be used or issued to each member registered and that Unique id will be associated with a unique QR code though aunthentication and also will be linked to the NFC used for attendance and all other required features 
+Rates and billing rules must be configurable rather than hard-coded into application logic.
+Financial amounts shall use decimal-safe storage and rounding rules; the default currency shall be MWK.
+Attendance must distinguish present, absent, late, excused and other statuses if the client approves these categories; the simplest MVP may use Present / Not Marked / Excused.
+System time zone, billing cut-off, invoice numbering, receipt numbering and message templates shall be configurable.
+WhatsApp sending shall use a supported provider/API or agreed semi-automated process. Sending from an ordinary personal WhatsApp account through unsupported automation is not assumed.
+Progress records shall be limited to agreed fitness goals and measures; collection of sensitive health information requires client policy, consent and access controls.
+2.5 Risks and Mitigation
+Risk
+Mitigation / Handling
+Incorrect or duplicate client records
+Unique member ID; phone number , emails, search; duplicate warning; manager merge process with audit trail.
+Trainer marks the wrong client or date
+Date-specific roster, confirmation prompt, edit history, correction reason and manager review. 
+Incorrect rate or invoice
+Effective-dated rate plans, preview before issue, locked issued invoices and credit/adjustment workflow.
+Payment posted to wrong account
+Search by member/invoice, payment reference, confirmation screen, reversal/reattribution with audit log.
+WhatsApp message not delivered
+Show queued/sent/delivered/failed status where provider supports it; retry controls; retain on-screen/downloadable documents.
+Internet or provider downtime
+Core records remain available after recovery; queue messages; show pending status; manual payment recording remains possible.
+Sensitive member progress data exposure
+Role-based permissions, consent, secure transmission, access logging and data retention policy.
+Scope creep and unclear pricing
+Approve SRS, screen list, integration choices, data migration volume and phase boundaries before quotation.
+Staff resistance or inconsistent use
+Simple trainer marking interface, training, pilot, quick reference guide and agreed attendance policy.
+
+2.6 Assumptions
+The gym will nominate a product owner/manager to confirm rules, rate tables, message wording and acceptance tests.
+Client registration fields, membership types, billing rules, attendance statuses and report formats will be confirmed before build completion.
+The client will provide gym branding, approved WhatsApp sender/account, provider credentials where applicable, and legal/privacy notices.
+Initial MVP is for one gym/site and one primary currency unless otherwise agreed.
+For payment I was suggesting of intergrating payment like paychangu, Payments are recorded by authorised staff and are not automatically verified by a bank/mobile-money API in the base scope.
+Weekly/monthly progress reports will be based on data entered by trainers or approved staff; the system will not independently measure physical performance.
+WhatsApp delivery and associated third-party costs are dependent on provider capabilities, approval processes and pricing.
+2.7 Dependencies
+Hosting/domain/SSL and access to production environment.
+Emails dependencies 
+WhatsApp Business account/provider selection, approved templates and recipient consent/opt-in policy.
+Client-approved membership/rate catalogue and billing rules.
+Client-approved data fields, progress report template, motivational message content and branding.
+Optional integrations: payment provider, QR scanning hardware, access-control equipment, email/SMS gateway or mobile application.
+3. Requirements Specification
+Requirements are labelled Must (required for the agreed MVP), Should (valuable but may be scheduled after core delivery) or Could (optional/advanced). Final priorities are subject to client sign-off.
+3.1 Functional Requirements (FR)
+M1 — Platform Foundation, Gym Setup and Security
+Requirement ID
+Requirement
+Priority
+FR-M1-01
+The system shall provide secure login, logout, password reset and session management for authorised staff.
+Must
+FR-M1-02
+The system shall allow an administrator to create, activate, suspend and deactivate user accounts.
+Must
+FR-M1-03
+The system shall assign roles and permissions for managers, reception/accounts staff, trainers, auditors and optional members.
+Must
+FR-M1-04
+The system shall maintain the gym profile including name, logo, address, contact details, currency, timezone and receipt/invoice branding.
+Must
+FR-M1-05
+The system shall maintain configurable invoice and receipt number formats, billing cut-off rules and message templates.
+Must
+FR-M1-06
+The system shall log user, date/time, action and affected record for sensitive changes and financial operations.
+Must
+FR-M1-07
+The system shall support export of permitted records and reports to CSV/Excel and printable PDF.
+Should
+FR-M1-08
+The system shall support backup, restore and administrator monitoring procedures.
+Must
+
+M2 — Client Registration and Member Records
+Requirement ID
+Requirement
+Priority
+FR-M2-01
+The system shall register a client with configurable fields including full name, phone number, avatar photo, optional email, date joined, gender where appropriate, date of birth where required, emergency contact and notes.
+Must
+FR-M2-02
+The system shall assign a unique member/client number and optionally generate a QR code or barcode identifier.
+Must / QR Should
+FR-M2-03
+The system shall record membership plan, start date, end date, status, agreed rate and billing frequency for each client.
+Must
+FR-M2-04
+The system shall support active, inactive, suspended, expired, trial and archived client statuses as configured.
+Must
+FR-M2-05
+The system shall search, filter and sort clients by name, phone, member number ID, email, status, membership plan and date joined.
+Must
+FR-M2-06
+The system shall warn users about likely duplicate clients based on phone number and name.
+Must
+FR-M2-07
+The system shall maintain a profile history including membership changes, attendance, invoices, payments, receipts and progress records.
+Must
+FR-M2-08
+The system shall allow authorised users to update client details and record a reason for changes to critical fields.
+Must
+FR-M2-09
+The system shall support importing client data using an agreed spreadsheet template, with validation and error report.
+Should
+
+M3 — Attendance and Trainer Portal
+Requirement ID
+Requirement
+Priority
+FR-M3-01
+The trainer portal shall display a date-specific roster of clients assigned to the trainer, class or gym session.
+Must
+FR-M3-02
+The trainer shall be able to mark a client as Present, Absent, Late, Excused or Not Marked, subject to the attendance statuses approved by the gym.
+Must
+FR-M3-03
+The system shall record attendance date, time, marking user, trainer/session, status and optional note.
+Must
+FR-M3-04
+The system shall allow a trainer to mark attendance individually and, where appropriate, use a controlled bulk-marking action.
+Must
+FR-M3-05
+The system shall prevent accidental duplicate attendance for the same client, date and session unless multiple sessions are explicitly configured.
+Must
+FR-M3-06
+The system shall show membership validity/access warnings to trainers without exposing full financial details by default.
+Must
+FR-M3-07
+The system shall allow authorised users to correct attendance records and retain the original value, editor, timestamp and reason.
+Must
+FR-M3-08
+The manager portal shall provide daily, weekly, monthly and custom-range attendance reports by client, trainer, session and status.
+Must
+FR-M3-09
+Attendance reports shall show total visits, attendance frequency, last visit, inactive clients and attendance trends.
+Must
+FR-M3-10
+The system shall support attendance export and printable register/report.
+Should
+FR-M3-11
+The system should provide QR-based self-check-in or reception scanning as an optional enhancement.
+Could
+
+M4 — Rates, Membership and Billing
+Requirement ID
+Requirement
+Priority
+FR-M4-01
+The system shall allow authorised managers to create and maintain gym rate plans with name, price, billing frequency, validity period and applicable conditions.
+Must
+FR-M4-02
+The system shall support daily, weekly and monthly billing, and allow other periods (e.g. quarterly, annual or session package) if approved.
+Must
+FR-M4-03
+The system shall allow a rate to be assigned to an individual client or a defined membership category.
+Must
+FR-M4-04
+The system shall support effective dates for rates and preserve the rate applied to already-issued invoices.
+Must
+FR-M4-05
+The system shall calculate invoice line items, billing period, due date, discounts, fees and total using configured rules.
+Must
+FR-M4-06
+The system shall generate invoices manually or on a scheduled billing run for eligible clients.
+Must; scheduled run subject to rules
+FR-M4-07
+The system shall support invoice statuses Draft, Issued, Part Paid, Paid, Overdue, Cancelled/Void and Credit/Adjusted as applicable.
+Must
+FR-M4-08
+The system shall allow authorised staff to preview and confirm invoices before issue; issued invoices shall retain a unique number and audit trail.
+Must
+FR-M4-09
+The system shall calculate outstanding balance and show due date and overdue status on the client account.
+Must
+FR-M4-10
+The system shall support billing pause/freeze, pro-rata charges, grace periods and backdating only if the gym's rules are confirmed and configured.
+Should
+
+M5 — Payments, Receipts and Member Account Management
+Requirement ID
+Requirement
+Priority
+FR-M5-01
+The system shall record a payment against a client account and optionally allocate it to one or more invoices.
+Must
+FR-M5-02
+Payment records shall include amount, date/time, method, transaction/reference number, received by, notes and status.
+Must
+FR-M5-03
+The system shall support cash, bank transfer, mobile money, card and other configurable payment methods as manual records in the MVP.
+Must
+FR-M5-04
+The system shall support full payment, partial payment, advance payment, account credit and outstanding balances.
+Must
+FR-M5-05
+The system shall generate a unique receipt number for a confirmed payment and provide print/download functionality.
+Must
+FR-M5-06
+The system shall show a member account statement with invoices, payments, credits, adjustments, opening balance and closing balance for a selected period.
+Must
+FR-M5-07
+The system shall provide daily payment totals by method, cashier, date and status, and allow daily reconciliation.
+Must
+FR-M5-08
+The system shall prevent silent deletion of posted payments; correction shall use reversal, refund or adjustment with reason and authorised permission.
+Must
+FR-M5-09
+The system shall flag possible duplicate payments using amount, date, member and transaction reference.
+Should
+FR-M5-10
+The system shall support overdue account lists and payment follow-up reports.
+Must
+FR-M5-11
+The system shall support payment-provider integration only if provider, API, credentials, transaction verification and commercial costs are separately agreed.
+Optional
+
+M6 — WhatsApp, Notifications and Document Delivery
+Requirement ID
+Requirement
+Priority
+FR-M6-01
+The system shall provide an action to send an invoice to the client's registered WhatsApp number after invoice issue.
+Must, subject to provider
+FR-M6-02
+The system shall provide an action to send a receipt to the client's registered WhatsApp number after payment confirmation.
+Must, subject to provider
+FR-M6-03
+The system shall provide an action or schedule to send weekly/monthly progress reports and approved motivational messages.
+Must, subject to provider
+FR-M6-04
+The system shall support configurable message templates containing approved placeholders such as client name, invoice number, amount due, due date and gym contact details.
+Must
+FR-M6-05
+The system shall record message type, recipient, document/reference, sent time, sending user, provider reference and status where available.
+Must
+FR-M6-06
+The system shall show queued, sent, delivered, read or failed statuses only where the provider returns such status; otherwise it shall show the provider-confirmed status available.
+Must
+FR-M6-07
+The system shall support retrying failed messages and avoid accidental duplicate sending through confirmation and message reference controls.
+Should
+FR-M6-08
+The system shall provide a manual fallback to download/print the invoice, receipt or report if WhatsApp delivery is unavailable.
+Must
+FR-M6-09
+The system shall store recipient consent/communication preference and support opt-out or suppression where required.
+Must
+FR-M6-10
+WhatsApp Business provider setup, template approval, messaging fees and delivery limits shall be documented as external dependencies.
+Must
+
+M7 — Client Progress, Weekly/Monthly Reports and Motivation
+Requirement ID
+Requirement
+Priority
+FR-M7-01
+The system shall allow authorised trainers to define a client's fitness goals and baseline assessment with date and notes.
+Must
+FR-M7-02
+The system shall record approved progress fields such as weight, body measurements, fitness test results, strength/endurance milestones, goal status and trainer notes; fields shall be configurable.
+Must
+FR-M7-03
+Each progress entry shall include measurement date, recorded by, units, values and optional notes; historical records shall be retained.
+Must
+FR-M7-04
+The system shall display progress history and charts for selected metrics where sufficient records exist.
+Should
+FR-M7-05
+The system shall generate a weekly or monthly client progress report covering attendance, training consistency, recorded progress, goal milestones and trainer comments.
+Must
+FR-M7-06
+The system shall allow a trainer or manager to review and approve a report before it is sent to a client.
+Must
+FR-M7-07
+The system shall support approved motivational messages, configurable templates and optional personalised content based on attendance or goal milestones.
+Must
+FR-M7-08
+The system shall send or prepare progress reports through WhatsApp and retain a report/message history.
+Must, subject to provider
+FR-M7-09
+The system shall clearly label reports as informational fitness records and shall not generate medical diagnosis or unreviewed health advice.
+Must
+FR-M7-10
+The system shall restrict progress records to authorised staff and the relevant client if member access is enabled.
+Must
+
+M8 — Manager Dashboard and Reporting
+Requirement ID
+Requirement
+Priority
+FR-M8-01
+The manager dashboard shall display total registered clients, active members, new registrations, expired memberships and membership renewals for a selected period.
+Must
+FR-M8-02
+The dashboard shall display attendance today, attendance trend, frequent visitors and members with no visit for a configurable number of days.
+Must
+FR-M8-03
+The dashboard shall display billed revenue, collected payments, outstanding balances, overdue invoices and payment method breakdown for a selected period.
+Must
+FR-M8-04
+The dashboard shall display invoices issued, paid, partially paid, overdue and cancelled, with drill-down to relevant records.
+Must
+FR-M8-05
+The dashboard shall display progress-report completion and message delivery/failure summaries where available.
+Should
+FR-M8-06
+Reports shall support date-range filters, search, export and print, subject to role permissions.
+Must
+FR-M8-07
+The system shall provide an audit report of critical actions and financial changes to authorised managers.
+Must
+M9 — Optional Advanced Modules
+Class schedules, reservations, capacity limits, waitlists and trainer calendars.
+Multi-branch support with branch-level data, consolidated owner reporting and branch permissions.
+Inventory and point of sale for drinks, supplements, merchandise and other products.
+Automated payment-provider integration and transaction reconciliation.
+Advanced retention analytics, member churn indicators and business forecasting.
+M10 — Mobile App (Phase 6)
+Requirement ID
+Requirement
+Priority
+FR-M10-01
+One app for Android and iOS with client and trainer roles.
+Must
+FR-M10-02
+Clients shall view membership, attendance, invoices, balance, receipts and progress reports.
+Must
+FR-M10-03
+Trainers shall mark attendance, including offline, with later synchronisation and no duplicates.
+Must
+FR-M10-04
+The app shall send push notifications for bills, expiry and new reports.
+Should
+FR-M10-05
+Clients shall show a personal QR code for check-in.
+Should
+FR-M10-06
+Clients shall pay by mobile money through a payment gateway.
+Could
+
+M11 — IoT Devices (Phase 7)
+Requirement ID
+Requirement
+Priority
+FR-M11-01
+All devices shall record attendance through one check-in service that rejects duplicates.
+Must
+FR-M11-02
+A client may hold several identifiers (QR, barcode, NFC card); lost ones can be blocked.
+Must
+FR-M11-03
+Each attendance record shall show its source: trainer, app or device.
+Must
+FR-M11-04
+Fingerprint use shall require explicit consent, with a card or QR alternative.
+Must
+FR-M11-05
+Devices shall keep events during an internet outage and send them afterwards.
+Should
+
+3.2 Non-Functional Requirements (NFR)
+ID
+Requirement
+Acceptance / Notes
+NFR-01
+Security
+HTTPS; secure password storage; RBAC; least privilege; session expiry; protected secrets; regular updates.
+NFR-02
+Privacy
+Collect only necessary client data; provide consent/notice; restrict progress data; define retention and deletion policies.
+NFR-03
+Auditability
+Critical user, attendance, rate, invoice, payment, receipt, progress and messaging actions shall be logged.
+NFR-04
+Performance
+Common screens and searches should normally respond within 3 seconds under agreed pilot load, excluding external provider delays.
+NFR-05
+Availability
+Hosting and uptime target shall be agreed in the service/hosting plan; application should degrade gracefully during provider outages.
+NFR-06
+Reliability
+Prevent duplicate invoices/payments/attendance through validation, unique references and safe retry behaviour.
+NFR-07
+Usability
+Responsive and simple trainer attendance workflow; common attendance marking should require minimal navigation.
+NFR-08
+Compatibility
+Support current versions of Chrome, Edge, Firefox and mobile Chrome/Safari where applicable.
+NFR-09
+Backup and Recovery
+Automated backups; agreed retention; restore testing; recovery objectives defined in hosting/service plan.
+NFR-10
+Scalability
+Design should support future additional members, trainers, branches and modules without redesigning core records.
+NFR-11
+Accessibility
+Readable layouts, keyboard-friendly forms, clear validation, contrast and accessible labels where practical.
+NFR-12
+Data Portability
+Authorised export of member records, attendance, invoices, payments and progress data in agreed formats.
+NFR-13
+Maintainability
+Modular implementation, documented configuration, versioned changes and error monitoring.
+NFR-14
+Messaging Resilience
+Message failures shall not block invoice/payment posting; retries and manual download/send alternatives shall be available.
+
+4. Screen-by-Screen Functional Description
+The following screen list is a proposed interface inventory for scope review. Exact layouts and visual design will be confirmed during UX/design approval.
+Portal / Screen
+Main components and actions
+Access
+Login / Password Reset
+Username/email/phone, password, forgot password, security notices
+All staff / member users
+Manager Dashboard
+KPI cards, attendance trend, collections, arrears, expiring memberships, quick actions, date filter
+Owner / Manager
+Client Register
+Search, filters, add client, import, export, status, member ID/QR
+Manager / Reception
+New/Edit Client Form
+Name, phone, email, date joined, emergency contact, profile photo optional, membership, notes, consent
+Manager / Reception
+Client Profile
+Summary, status, plan, attendance, invoices, payments, receipts, progress, message history, edit actions
+Permitted staff
+Rates and Membership Plans
+Plan name, price, frequency, validity, effective dates, discount rules, active/inactive
+Manager / Admin
+Billing / Invoice Run
+Select client/group, billing period, rate, due date, preview, issue, invoice status
+Manager / Reception / Accounts
+Invoice Detail
+Invoice number, line items, period, due date, total, payments, balance, PDF/print, WhatsApp send
+Manager / Accounts / Reception
+Trainer Attendance Portal
+Date/session selector, assigned client roster, search, status buttons, bulk mark, save, edit reason
+Trainer
+Attendance History
+Calendar/list, member/date/trainer/session filters, status, last visit, correction history
+Trainer / Manager
+Manager Attendance Report
+Daily/monthly totals, member visits, frequent/inactive members, export and print
+Manager / Owner
+Record Payment
+Member/account search, invoice allocation, amount, method, reference, date, notes, confirmation
+Accounts / Cashier
+Receipt Detail
+Receipt number, amount, method, payment reference, payer/client, print/download, WhatsApp send
+Accounts / Cashier
+Member Account Statement
+Opening balance, invoices, payments, credits, adjustments, outstanding balance, date filter
+Accounts / Manager
+Daily Cash Reconciliation
+Payment totals by method/cashier, expected vs counted, variance, notes, reviewer
+Accounts / Manager
+Progress Entry
+Goal, date, metric, value, unit, trainer notes, attachment optional, save
+Assigned Trainer
+Progress Report Preview
+Attendance summary, goals, progress measures, coach note, motivation, review/approve, send
+Trainer / Manager
+WhatsApp Message Log
+Recipient, message type, document, provider status, timestamp, retry/download
+Manager / Accounts
+Reports Centre
+Attendance, client growth, billing, collection, arrears, renewals, progress and audit reports
+Role-based
+User and Role Management
+Create staff account, role, permission, status, reset access, last login
+Admin / Manager
+System Settings
+Gym profile, numbering, currency, billing rules, attendance statuses, message templates, provider settings
+Admin
+
+5. Use Cases and Workflows
+5.1 Use Case: Register a Client
+Item
+Description
+Primary actor
+Reception / Membership Officer
+Preconditions
+User is logged in and has client-registration permission; gym rates/membership options are configured.
+Trigger
+A new client joins or requests registration.
+Main flow
+1. Open Client Register. 2. Select Add Client. 3. Enter required details and phone number. 4. System checks likely duplicates. 5. Select membership/rate and start date. 6. Review and save. 7. System assigns unique member ID and creates profile. 8. User may generate first invoice and send welcome message.
+Alternate flow
+Duplicate warning: user opens existing record or proceeds only with authorised confirmation. Missing required fields: system highlights fields and prevents save.
+Postconditions
+Client profile exists; membership details are recorded; record is searchable and auditable.
+
+5.2 Use Case: Trainer Records Daily Attendance
+Item
+Description
+Primary actor
+Trainer
+Preconditions
+Trainer account is active; trainer is assigned to the relevant roster/session or has attendance permission.
+Trigger
+Trainer opens attendance portal for a gym day/session.
+Main flow
+1. Select date/session. 2. System displays assigned roster. 3. Trainer searches or scrolls to client. 4. Marks Present/Absent/Late/Excused. 5. System records timestamp and trainer. 6. Trainer reviews and submits. 7. Attendance is reflected in manager reports and member history.
+Alternate flow
+Client not on roster: trainer searches permitted client directory or requests manager addition. Duplicate record: system blocks or warns. Correction after submission: trainer submits reason or manager edits under permission.
+Postconditions
+Attendance is saved with a traceable actor/date/session and is available for reporting.
+
+5.3 Use Case: Generate and Send Invoice
+Item
+Description
+Primary actor
+Manager / Reception / Accounts
+Preconditions
+Client and applicable rate are active; billing rules and invoice numbering are configured.
+Main flow
+1. Select client(s) and billing period. 2. System loads assigned rate. 3. Calculate charge and due date. 4. Preview invoice. 5. Authorised user issues invoice. 6. System creates unique invoice and updates account balance. 7. User selects WhatsApp send. 8. System records provider/message status and invoice delivery attempt.
+Alternate flow
+Rate missing or client suspended: system flags for review. WhatsApp unavailable: invoice remains issued and can be downloaded/printed or sent later.
+Postconditions
+Invoice is issued, account balance updated and message attempt logged.
+
+5.4 Use Case: Record Payment and Issue Receipt
+Item
+Description
+Primary actor
+Cashier / Accounts Officer
+Preconditions
+Client account exists; user has payment-recording permission.
+Main flow
+1. Search client or invoice. 2. Enter amount, date, method and transaction reference. 3. Select invoice allocation or account credit. 4. Review details. 5. Confirm payment. 6. System creates unique payment/receipt and recalculates balances. 7. User prints/downloads or sends receipt by WhatsApp. 8. System logs payment and message status.
+Alternate flow
+Duplicate reference warning; amount exceeds balance and becomes advance credit; payment entered in error is reversed or adjusted by authorised staff rather than deleted.
+Postconditions
+Payment is recorded, receipt generated, account balance updated and audit trail retained.
+
+5.5 Use Case: Prepare and Send Client Progress Report
+Item
+Description
+Primary actor
+Trainer; Manager may approve or send
+Preconditions
+Client has a profile and progress/attendance data; report period and template are configured.
+Main flow
+1. Select client and weekly/monthly period. 2. System compiles attendance and recorded progress. 3. Trainer adds observations, achievements and encouragement. 4. Preview report. 5. Review/approve. 6. Send through WhatsApp or download. 7. System stores report version and delivery status.
+Alternate flow
+Insufficient data: system flags missing values and allows a clearly labelled partial report. Provider failure: report remains available to download and can be resent.
+Postconditions
+Approved report is retained and delivery attempt recorded.
+
+5.6 Use Case: Manager Reviews Attendance and Financial Reports
+Item
+Description
+Primary actor
+Gym Owner / Manager
+Main flow
+1. Open dashboard or Reports Centre. 2. Choose date range/filters. 3. View attendance, member activity, invoices, collections, arrears or renewal metrics. 4. Drill down to records. 5. Export or print permitted report. 6. Review exceptions and assign follow-up.
+Postconditions
+Management has a filtered and traceable operational/financial view.
+
+6. Data and Database Entities
+The following logical entities are proposed for database design. Exact schema, relationships, retention and field-level requirements will be finalised during technical design.
+Entity
+Key fields / purpose
+Relationships
+Gym / Organisation
+id, name, logo, contact, address, timezone, currency, settings
+Owns users, members, plans, transactions and reports
+User
+id, name, login, phone/email, password hash, status, last login
+Assigned roles; may be trainer, manager, cashier or admin
+Role / Permission
+role id, name, permission key, scope
+Many-to-many with users
+Client / Member
+id, member number, name, phone, email, date joined, status, consent, emergency contact
+Has memberships, attendance, invoices, payments, progress, messages
+Membership / Client Plan
+client id, plan id, start/end, status, agreed rate, freeze dates
+Client belongs to plan; rate snapshot applies to billing
+Rate Plan
+id, name, amount, frequency, validity, conditions, effective dates
+Used to calculate invoices/membership charges
+Attendance Session / Roster
+id, date, trainer, session name, branch optional
+Contains attendance entries
+Attendance Record
+client id, date/session, status, marked by, timestamp, notes
+Belongs to client and session/trainer
+Invoice
+id, invoice number, client id, period, issue/due date, subtotal, discount, total, status
+Contains invoice lines; linked to payments/adjustments
+Invoice Line
+invoice id, description, quantity, rate, amount
+Snapshot of rate/charge at invoice issue
+Payment
+id, receipt number, client id, amount, method, date, reference, status, recorded by
+Allocated to invoices or account credit
+Payment Allocation
+payment id, invoice id, amount allocated
+Supports partial/multiple invoice payments
+Account Adjustment / Reversal
+id, client id, type, amount, reason, approved by, created by
+Corrects account with traceable history
+Receipt
+id, receipt number, payment id, issued date, document version
+Generated from confirmed payment
+Progress Goal
+client id, goal, baseline, target, start/target date, status
+Has progress entries and report summaries
+Progress Entry
+client id, date, metric, value, unit, notes, trainer id
+Historical measurement/progress data
+Progress Report
+client id, period, generated data, trainer comment, approval, report version
+Linked to delivery/message records
+Message / Delivery Log
+recipient, channel, template, document id, provider id, status, sent/delivery timestamps
+Links invoices, receipts, progress reports and reminders
+Audit Log
+actor, action, entity, entity id, timestamp, before/after or change summary, reason
+Captures sensitive and financial changes
+Notification Template
+type, language, content, placeholders, active status
+Used by WhatsApp/email/SMS service
+Optional Product / Stock
+product, SKU, price, stock quantity, supplier
+For later POS/inventory module
+
+7. Interface Requirements
+7.1 User Interfaces
+Manager portal: responsive web dashboard with summary cards, tables, search, filters, charts, drill-down and export actions.
+Trainer portal: mobile-friendly attendance roster with date/session selection, search, clear status controls and save/confirmation feedback.
+Client register/profile: structured forms, duplicate detection, validation, membership status and linked history tabs.
+Finance screens: invoice/payment details, balance calculation, receipt preview, clear transaction status and correction controls.
+Progress report screen: simple data entry, trend visualisation where possible, report preview, approval and send action.
+Documents: branded printable/downloadable invoice, receipt, account statement and progress report; final PDF layout subject to design approval.
+7.2 Software Interfaces
+Interface
+Purpose
+Scope status
+WhatsApp Business Platform / approved provider
+Send invoice, receipt, progress report, reminders and approved messages; receive message status if supported
+Required for automated WhatsApp delivery; provider/API and fees to be confirmed
+Email service
+Password reset, optional invoice/report delivery and system notices
+Optional/standard service subject to setup
+SMS gateway
+Fallback reminders or OTP where desired
+Optional
+Payment provider / mobile money API
+Payment initiation, confirmation and automated reconciliation
+Future/quoted separately unless agreed
+PDF/document generation
+Create invoices, receipts, statements and reports
+MVP
+CSV/Excel import/export
+Initial data migration and business reporting
+Import should be confirmed; export MVP/Should
+QR/barcode scanner or camera
+Member identification and optional check-in
+Optional enhancement
+
+7.3 Communication Interfaces
+All system communications shall use HTTPS/TLS for web/API traffic. Third-party messaging requests shall use provider-supported secure authentication. The system shall avoid exposing member data in message logs beyond the minimum needed for delivery and troubleshooting. Message templates, recipients, consent and delivery status shall be managed according to the gym's approved communication policy.
+8. Implementation Responsibilities
+Party
+Responsibilities
+Client / Gym Owner
+Confirm requirements, billing and attendance policies, rates, reports, data fields, branding, WhatsApp account/provider, user roles, privacy/consent and acceptance criteria; provide source data and nominate decision-maker.
+System Development Team
+Requirements refinement, UX/design, architecture, development, configuration, testing, deployment, documentation, training and agreed warranty/support.
+Client's Gym Manager / Product Owner
+Review screens and workflows, validate reports and message templates, coordinate user testing, provide timely decisions and sign off deliverables.
+WhatsApp Provider / Third Party
+Provide approved account/API, templates, sending capability, delivery status and commercial terms; availability is outside developer control.
+Hosting Provider
+Infrastructure, backups, availability and server-level support according to selected hosting plan.
+
+9. Key Stakeholders
+Stakeholder
+Interest / Decision
+Gym Owner
+Business objectives, financial controls, budget, reporting and final approval
+Gym Manager
+Daily operations, user administration, attendance review, billing policy and reports
+Trainers
+Practical attendance marking and progress data entry
+Reception / Accounts Staff
+Client registration, invoice issuance, payment recording and receipt workflow
+Gym Members / Clients
+Accurate account information, timely documents, privacy and helpful progress communications
+System Developer / Technical Lead
+Solution design, implementation, integration, security and technical acceptance
+Messaging / Hosting Providers
+External service delivery, availability, account configuration and charges
+
+10. Mobile App, Technology and IoT Proposal
+10.1 Mobile App Proposal
+We propose one Flutter app for both Android and iOS, with separate client and trainer views. It uses the same server and data as the web portal, so nothing is entered twice. The manager keeps the web portal, which suits reports and financial work. WhatsApp remains the channel for invoices, receipts and reports, so clients without the app are still served.
+10.2 Architecture and Technology
+
+Layer
+Proposed technology
+Why
+Mobile app
+Flutter (Dart), with SQLite for offline records
+One codebase for Android and iOS.
+Web portal
+React with Inertia, installable on phones
+Fast forms, tables and dashboards.
+Server
+Laravel (PHP) REST API with role-based access
+Mature security, scheduling and queues.
+Database
+MYSql
+Reliable financial transactions.
+Messaging
+Emails, WhatsApp Business Platform; SMS as optional fallback
+Supported route for automated documents.
+Notifications
+Firebase Cloud Messaging
+Push alerts on both platforms.
+Documents
+Server-side PDF generation
+Branded invoices, receipts and reports.
+Payments (later)
+A local gateway such as PayChangu
+Airtel Money and TNM Mpamba in one integration.
+Hosting
+Linux VPS, HTTPS, automated off-site backups
+Controlled running cost.
+
+WhatsApp charges per delivered template message and needs client opt-in. Meta sets each message’s category; motivational content may be charged at the higher marketing rate, so keep it separate from invoices and receipts.
+10.3 IoT Roadmap
+Stage
+Technology
+Notes
+A. Barcode and QR
+Phone camera or USB scanner at reception
+Lowest cost; start here.
+B. NFC cards
+Tap cards with a reception reader or NFC phone
+Store only a card ID. Use secure cards if they will open doors.
+C. Fingerprint
+Dedicated terminal with a documented SDK or push interface
+A phone’s fingerprint sensor only verifies the phone’s user; it cannot identify gym members. Confirm device compatibility before buying.
+D. Door or turnstile
+Local access controller linked to membership status
+Must work offline and allow safe emergency exit.
+
+The database will include identifier, device and attendance-source records from the first release, so devices can be added without redesigning attendance.
+
+11. Implementation Scope and Roadmap
+Phase
+Modules / deliverables
+Indicative sequence
+Exit / acceptance
+Phase 0 — Discovery and Design
+Requirements workshop, approved SRS, rate/billing rules, report templates, UX wireframes, provider/integration decisions
+Before build
+Client signs off requirements, screens, integrations and quotation scope
+Phase 1 — Foundation and Client Records
+M1 platform/security/gym settings; M2 client registration/profile/user roles
+First development phase
+Users/permissions work; client records can be created, searched, updated and audited
+Phase 2 — Attendance MVP
+M3 trainer roster/attendance entry/history; manager attendance reports
+After foundation
+Trainer can mark and correct attendance; manager can review/export agreed reports
+Phase 3 — Finance MVP
+M4 rate plans/billing/invoices; M5 payments/receipts/account statements/reconciliation
+Core MVP
+Invoice calculations validated; payments and balances reconcile; receipts traceable
+Phase 4 — WhatsApp and Progress
+M6 provider integration/templates/message logs; M7 progress entry/reports/motivation
+After message/provider setup; can be developed in parallel where appropriate
+Approved documents/messages sent or queued; reports reviewed; failures logged and fallback available
+Phase 5 — Dashboard, UAT and Launch
+M8 dashboard/reporting, testing, migration, training, deployment and handover
+Release phase
+Client acceptance tests pass; users trained; production launch and handover completed
+Phase 6 — Mobile App
+M10 client and trainer app
+After web system is accepted
+Tested on Android and iOS; offline attendance syncs
+Phase 7 — IoT Devices
+M11: barcode/QR, NFC, fingerprint, door access, in that order
+Staged, as budget allows
+Each device tested on site before rollout
+Phase 8 — Optional Expansion
+M9: classes, POS, multi-branch, payment API, analytics
+Separate phase/quotation
+New scope approved and separately accepted
+
+The schedule and duration shall be confirmed after requirements approval, integration selection, data migration assessment and resource planning. The table defines a logical order rather than a fixed calendar commitment.
+12. Risks, Assumptions and Dependencies
+12.1 Key Risks
+WhatsApp provider onboarding or template approval may delay automated sending; a document download/print fallback shall be provided.
+Unclear membership rules (e.g. pauses, pro-rata billing, grace periods, discounts or overdue access) may lead to scope changes or incorrect calculations.
+Poor or duplicated historical data may delay import and require client-led cleanup.
+Trainer adoption may be affected if attendance screens are slow or require too many steps; the roster workflow shall be tested with real trainers.
+Progress reports may be incomplete if trainers do not consistently enter measurements, goals or observations.
+External provider charges, hosting fees and messaging charges may change and should be paid directly by the client where possible.
+12.2 Decisions Required from Client
+Decision
+Options / information required
+Billing rules
+Daily/weekly/monthly; billing in advance or arrears; start/end date; grace period; pro-rata; pause/freeze; discounts; overdue policy
+Attendance policy
+Roster model; open gym vs scheduled sessions; status types; who may edit; duplicate visits or multiple sessions per day
+Member fields
+Required registration fields; photo/ID requirements; emergency contact; consent; any sensitive data to avoid
+Payment handling
+Accepted payment methods; partial/advance payments; allocation order; refunds/reversals; daily reconciliation requirements
+WhatsApp delivery
+Business account/provider; recipient consent; templates; documents as PDF/link/text; expected message volumes; cost responsibility
+Progress report
+Metrics and units; report cadence; who records/reviews; member goals; motivational tone/content; client privacy/access
+Users and branches
+Expected number of members, trainers, staff, concurrent users and locations
+Data migration
+Existing Excel/paper records, fields, approximate volume, required opening balances and cleanup responsibility
+Hosting/support
+Preferred hosting, domain ownership, uptime expectation, backups, support hours and maintenance plan
+
+13. Acceptance and Sign-Off
+The system shall be considered ready for client acceptance when the agreed MVP requirements have been implemented, tested against approved acceptance criteria, defects classified and addressed according to the agreed release standard, user training and handover completed, and the client has confirmed acceptance in writing.
+Acceptance Area
+Proposed acceptance evidence
+Client Registration
+Create, search, update and view a member; unique member number and duplicate warning work.
+Trainer Attendance
+Trainer can select date/session, mark roster, save attendance, and manager can review totals and client history.
+Billing
+Configured rates produce correct invoice amounts and periods; invoice numbering and status work.
+Payments and Receipts
+Record full/partial payment, allocate correctly, generate receipt and update balance; account statement reconciles.
+WhatsApp Delivery
+Invoice/receipt/report send action works through agreed provider; status/error logged; fallback download available.
+Progress Reports
+Trainer records progress; weekly/monthly report preview compiles agreed data; approval and delivery history work.
+Security and Permissions
+Users see only permitted screens/records; sensitive and financial changes are audited.
+Reports and Export
+Agreed manager reports filter correctly and can be printed/exported in approved formats.
+Deployment and Handover
+Production environment, backup procedure, administrator access, user guide and training delivered.
+
+13.1 Sign-Off
+Role
+Name
+Signature
+Date
+Gym Owner / Client
+
+
+
+Gym Manager / Product Owner
+
+
+
+System Development Lead
+
+
+
+
+Approval of this SRS confirms the requirements baseline for quotation and planning. Any additions, changes or integrations not described here shall be assessed through written change control and may affect cost and schedule.
+Annex A — Requirements Traceability by Module
+Client priority
+SRS module(s)
+Key outputs / evidence
+1. Client attendance
+M2 Client Records; M3 Attendance; M8 Reports
+Client register; trainer attendance portal; attendance history; manager daily/weekly/monthly reports
+2. Billing and invoicing
+M4 Rates and Billing; M6 WhatsApp
+Configured rates; daily/weekly/monthly invoice generation; invoice PDF; WhatsApp send/log
+3. Payments, receipts and account management
+M5 Payments and Accounts; M6 WhatsApp
+Payment records; member balance; account statement; receipt; WhatsApp send/log; daily reconciliation
+4. Client progress reports and motivation
+M7 Progress; M6 WhatsApp; M8 Reports
+Progress goals/entries; weekly/monthly report preview; trainer comments; approved motivational message; delivery history
+Manager oversight
+M1 Foundation; M8 Dashboard/Reports
+User permissions; dashboard; finance and attendance summaries; audit trail
+Optional future capabilities
+M9 Advanced Services
+Member portal/app, QR self-check-in, direct payment API, classes, inventory, multi-branch, advanced analytics
+
+Annex B — Quotation and Change-Control Notes
+This SRS is a client-review draft and should be approved before a fixed-price quotation is issued.
+Quotation should separately identify: core software development; WhatsApp integration/provider setup; hosting/domain/backup; data import; training; warranty; ongoing maintenance/support; and optional mobile app or hardware.
+WhatsApp provider fees, template charges, message costs, payment gateway fees and hosting charges are third-party costs unless explicitly included.
+Any new module, report, workflow, integration, hardware requirement or material change after sign-off shall be estimated and approved before implementation.
+Client acceptance testing should use agreed sample records and rate/billing scenarios. The client is responsible for validating rates, finance rules, message wording and fitness report content.
+Production access, provider credentials and personal data should be transferred through secure channels and not embedded in this document.
+Annex C — Support and Escalation Matrix (Proposed)
+Severity and example
+First contact and escalation
+Target response
+Critical: system down or wrong financial data
+Developer support, then technical lead
+2 hours
+High: WhatsApp sending or attendance failing
+Gym manager, then developer support
+1 working day
+Normal: minor fault or question
+Gym manager, then developer support
+3 working days
+Change request
+Gym owner and technical lead
+Assessed under change control
+
+Response times are proposals to be agreed in the support contract.
+References
+1. Client-provided initial feature priorities: client attendance; billing and invoicing; payments, receipts and account management; client progress reports and motivation; WhatsApp delivery.
+2. Internal software requirements specification used as a structural guide.
+3. Requirements and technology choices in this document are proposed for discussion and must be confirmed by the client and development team.

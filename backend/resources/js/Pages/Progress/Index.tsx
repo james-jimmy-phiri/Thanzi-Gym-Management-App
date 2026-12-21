@@ -1,0 +1,310 @@
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import InputError from '@/Components/InputError';
+import InputLabel from '@/Components/InputLabel';
+import PrimaryButton from '@/Components/PrimaryButton';
+import StatusBadge from '@/Components/StatusBadge';
+import TextInput from '@/Components/TextInput';
+import { PageProps } from '@/types';
+import { Head, router, useForm } from '@inertiajs/react';
+import { FormEvent } from 'react';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type ProgressProps = PageProps<{
+    members: {
+        id: number;
+        member_number: string;
+        first_name: string;
+        last_name: string;
+    }[];
+    member: any;
+}>;
+
+const date = (value?: string | null) =>
+    value ? new Date(value).toLocaleDateString() : '—';
+const today = new Date().toISOString().slice(0, 10);
+
+export default function ProgressIndex({ members, member }: ProgressProps) {
+    const goalForm = useForm({
+        member_id: member?.id ?? '',
+        goal: '',
+        baseline: '',
+        target: '',
+        starts_on: today,
+        target_on: '',
+    });
+
+    const entryForm = useForm({
+        member_id: member?.id ?? '',
+        measured_on: today,
+        metric: 'weight',
+        value: '',
+        unit: 'kg',
+        notes: '',
+    });
+
+    const selectMember = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        router.get(
+            route('progress.index'),
+            { member_id: data.get('member_id') },
+            { preserveState: true, replace: true },
+        );
+    };
+
+    const submitGoal = (event: FormEvent) => {
+        event.preventDefault();
+        goalForm.post(route('progress.goals.store'), { preserveScroll: true });
+    };
+
+    const submitEntry = (event: FormEvent) => {
+        event.preventDefault();
+        entryForm.post(route('progress.entries.store'), { preserveScroll: true });
+    };
+
+    const entries = [...(member?.progress_entries ?? [])].sort(
+        (a: any, b: any) =>
+            new Date(b.measured_on).getTime() - new Date(a.measured_on).getTime(),
+    );
+
+    return (
+        <AuthenticatedLayout
+            header={
+                <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                    Client progress
+                </h2>
+            }
+        >
+            <Head title="Progress" />
+
+            <div className="py-8">
+                <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+                    <form
+                        onSubmit={selectMember}
+                        className="flex flex-col gap-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:flex-row sm:items-end"
+                    >
+                        <div className="flex-1">
+                            <InputLabel value="Client" />
+                            <select
+                                name="member_id"
+                                defaultValue={member?.id ?? ''}
+                                className="mt-1 w-full rounded-md border-gray-300 text-sm"
+                            >
+                                <option value="">Select a client</option>
+                                {members.map((option) => (
+                                    <option key={option.id} value={option.id}>
+                                        {option.first_name} {option.last_name} ·{' '}
+                                        {option.member_number}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <button className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white">
+                            Load progress
+                        </button>
+                    </form>
+
+                    {!member ? (
+                        <div className="rounded-lg bg-white p-10 text-center text-gray-500 shadow-sm ring-1 ring-gray-200">
+                            Select a client to view goals, measurements and reports.
+                        </div>
+                    ) : (
+                        <>
+                            <div className="grid gap-6 lg:grid-cols-3">
+                                <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200">
+                                    <h3 className="mb-4 font-semibold text-gray-900">
+                                        {member.first_name} {member.last_name}
+                                    </h3>
+                                    <dl className="space-y-2 text-sm">
+                                        <div className="flex justify-between">
+                                            <dt className="text-gray-500">Member no.</dt>
+                                            <dd>{member.member_number}</dd>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <dt className="text-gray-500">Status</dt>
+                                            <dd>
+                                                <StatusBadge status={member.status} />
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                </section>
+
+                                <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200 lg:col-span-2">
+                                    <h3 className="mb-4 font-semibold text-gray-900">Goals</h3>
+                                    <div className="space-y-2">
+                                        {(member.progress_goals ?? []).length === 0 && (
+                                            <p className="text-sm text-gray-500">No goals recorded.</p>
+                                        )}
+                                        {(member.progress_goals ?? []).map((goal: any) => (
+                                            <div
+                                                key={goal.id}
+                                                className="rounded-md border border-gray-100 p-3 text-sm"
+                                            >
+                                                <div className="flex items-center justify-between">
+                                                    <span className="font-medium">{goal.goal}</span>
+                                                    <StatusBadge status={goal.status} />
+                                                </div>
+                                                <p className="mt-1 text-xs text-gray-500">
+                                                    Baseline {goal.baseline ?? '—'} · Target{' '}
+                                                    {goal.target ?? '—'} · Due {date(goal.target_on)}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            </div>
+
+                            <div className="grid gap-6 lg:grid-cols-3">
+                                <form
+                                    onSubmit={submitGoal}
+                                    className="space-y-4 rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200"
+                                >
+                                    <h3 className="font-semibold text-gray-900">Add goal</h3>
+                                    <div>
+                                        <InputLabel value="Goal" />
+                                        <TextInput
+                                            className="mt-1 w-full"
+                                            value={goalForm.data.goal}
+                                            onChange={(e) => goalForm.setData('goal', e.target.value)}
+                                        />
+                                        <InputError message={goalForm.errors.goal} />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <InputLabel value="Baseline" />
+                                            <TextInput
+                                                className="mt-1 w-full"
+                                                value={goalForm.data.baseline}
+                                                onChange={(e) => goalForm.setData('baseline', e.target.value)}
+                                            />
+                                        </div>
+                                        <div>
+                                            <InputLabel value="Target" />
+                                            <TextInput
+                                                className="mt-1 w-full"
+                                                value={goalForm.data.target}
+                                                onChange={(e) => goalForm.setData('target', e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <InputLabel value="Starts" />
+                                            <TextInput
+                                                className="mt-1 w-full"
+                                                type="date"
+                                                value={goalForm.data.starts_on}
+                                                onChange={(e) => goalForm.setData('starts_on', e.target.value)}
+                                            />
+                                        </div>
+                                        <div>
+                                            <InputLabel value="Target date" />
+                                            <TextInput
+                                                className="mt-1 w-full"
+                                                type="date"
+                                                value={goalForm.data.target_on}
+                                                onChange={(e) => goalForm.setData('target_on', e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+                                    <PrimaryButton disabled={goalForm.processing} className="w-full">
+                                        Save goal
+                                    </PrimaryButton>
+                                </form>
+
+                                <form
+                                    onSubmit={submitEntry}
+                                    className="space-y-4 rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200"
+                                >
+                                    <h3 className="font-semibold text-gray-900">Add measurement</h3>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <InputLabel value="Date" />
+                                            <TextInput
+                                                className="mt-1 w-full"
+                                                type="date"
+                                                value={entryForm.data.measured_on}
+                                                onChange={(e) => entryForm.setData('measured_on', e.target.value)}
+                                            />
+                                        </div>
+                                        <div>
+                                            <InputLabel value="Metric" />
+                                            <select
+                                                className="mt-1 w-full rounded-md border-gray-300 text-sm"
+                                                value={entryForm.data.metric}
+                                                onChange={(e) => entryForm.setData('metric', e.target.value)}
+                                            >
+                                                {['weight', 'body_fat', 'waist', 'chest', 'arms', 'strength', 'endurance', 'other'].map((metric) => (
+                                                    <option key={metric} value={metric}>
+                                                        {metric.replaceAll('_', ' ')}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <InputLabel value="Value" />
+                                            <TextInput
+                                                className="mt-1 w-full"
+                                                value={entryForm.data.value}
+                                                onChange={(e) => entryForm.setData('value', e.target.value)}
+                                            />
+                                            <InputError message={entryForm.errors.value} />
+                                        </div>
+                                        <div>
+                                            <InputLabel value="Unit" />
+                                            <TextInput
+                                                className="mt-1 w-full"
+                                                value={entryForm.data.unit}
+                                                onChange={(e) => entryForm.setData('unit', e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <InputLabel value="Trainer notes" />
+                                        <textarea
+                                            className="mt-1 w-full rounded-md border-gray-300 text-sm"
+                                            rows={3}
+                                            value={entryForm.data.notes}
+                                            onChange={(e) => entryForm.setData('notes', e.target.value)}
+                                        />
+                                    </div>
+                                    <PrimaryButton disabled={entryForm.processing} className="w-full">
+                                        Save measurement
+                                    </PrimaryButton>
+                                </form>
+
+                                <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200">
+                                    <h3 className="mb-4 font-semibold text-gray-900">Measurement history</h3>
+                                    <div className="space-y-2">
+                                        {entries.length === 0 && (
+                                            <p className="text-sm text-gray-500">No measurements yet.</p>
+                                        )}
+                                        {entries.slice(0, 12).map((entry: any) => (
+                                            <div
+                                                key={entry.id}
+                                                className="rounded-md border border-gray-100 p-3 text-sm"
+                                            >
+                                                <div className="flex justify-between">
+                                                    <span className="font-medium">
+                                                        {entry.metric.replaceAll('_', ' ')}:{' '}
+                                                        {entry.value} {entry.unit}
+                                                    </span>
+                                                    <span className="text-xs text-gray-500">
+                                                        {date(entry.measured_on)}
+                                                    </span>
+                                                </div>
+                                                {entry.notes && (
+                                                    <p className="mt-1 text-xs text-gray-500">{entry.notes}</p>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            </div>
+                        </>
+                    )}
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}
