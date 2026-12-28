@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\Member;
 use App\Services\BillingService;
 use App\Services\MessageService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -36,12 +37,18 @@ class InvoiceController extends Controller
         $data = $request->validate([
             'member_id' => ['required', 'exists:members,id'],
             'period_start' => ['nullable', 'date'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'fee' => ['nullable', 'numeric', 'min:0'],
+            'amount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $member = Member::query()->findOrFail($data['member_id']);
         $preview = $billing->previewMembershipInvoice(
             $member,
             isset($data['period_start']) ? $request->date('period_start') : null,
+            (float) ($data['discount'] ?? 0),
+            (float) ($data['fee'] ?? 0),
+            isset($data['amount']) ? (float) $data['amount'] : null,
         );
 
         return Inertia::render('Invoices/Create', [
@@ -51,8 +58,21 @@ class InvoiceController extends Controller
                 'period_start' => isset($data['period_start'])
                     ? $request->date('period_start')->toDateString()
                     : null,
+                'discount' => (float) ($data['discount'] ?? 0),
+                'fee' => (float) ($data['fee'] ?? 0),
+                'amount' => isset($data['amount']) ? (float) $data['amount'] : null,
             ],
         ]);
+    }
+
+    public function pdf(Invoice $invoice)
+    {
+        $invoice->load('member', 'lines', 'allocations.payment');
+
+        return Pdf::loadView('pdf.invoice', [
+            'gym' => GymProfile::current(),
+            'invoice' => $invoice,
+        ])->download($invoice->invoice_number.'.pdf');
     }
 
     public function show(Invoice $invoice): Response
@@ -69,13 +89,21 @@ class InvoiceController extends Controller
         $data = $request->validate([
             'member_id' => ['required', 'exists:members,id'],
             'period_start' => ['nullable', 'date'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'fee' => ['nullable', 'numeric', 'min:0'],
+            'amount' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $member = Member::query()->findOrFail($data['member_id']);
         $invoice = $billing->issueMembershipInvoice(
             $member,
             isset($data['period_start']) ? $request->date('period_start') : null,
-            $request->user()->id
+            $request->user()->id,
+            (float) ($data['discount'] ?? 0),
+            (float) ($data['fee'] ?? 0),
+            $data['notes'] ?? null,
+            isset($data['amount']) ? (float) $data['amount'] : null,
         );
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice issued.');

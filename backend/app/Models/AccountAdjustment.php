@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AccountAdjustment extends Model
 {
     protected $fillable = [
-        'member_id', 'type', 'amount', 'reason', 'created_by', 'approved_by',
+        'member_id', 'invoice_id', 'type', 'amount', 'reason', 'created_by', 'approved_by',
     ];
 
     protected function casts(): array
@@ -21,6 +21,11 @@ class AccountAdjustment extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class);
     }
 
     public function creator(): BelongsTo

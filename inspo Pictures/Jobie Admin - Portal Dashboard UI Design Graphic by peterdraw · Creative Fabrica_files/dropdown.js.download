@@ -1,0 +1,33 @@
+(function() {
+
+    // Select all dropdown triggers and add event listener to them
+    var dropdownTriggers = document.getElementsByClassName("c-dropdown__trigger");
+
+    // Add event to the document
+    document.addEventListener("click", function(e) {
+        toggleDropdown(e.target);
+    });
+
+    function toggleDropdown(element) {
+        var isElementTrigger = element.classList.contains("c-dropdown__trigger") || false;
+        var dropdownMenu = element.querySelector(".c-dropdown__menu");
+        var activeDropdown = element.querySelector(".c-dropdown__menu--active");
+
+        deactivateDropdowns();
+        if(isElementTrigger && activeDropdown) {
+            activeDropdown.classList.remove("c-dropdown__menu--active");
+        } else if(isElementTrigger && !activeDropdown && dropdownMenu) {
+            dropdownMenu.classList.add("c-dropdown__menu--active");
+        }
+    }
+
+    function deactivateDropdowns() {
+        var activeDropdowns = document.getElementsByClassName("c-dropdown__menu--active");
+        if(activeDropdowns.length > 0) {
+            for(var i = 0; i < activeDropdowns.length; i++) {
+                activeDropdowns[i].classList.remove("c-dropdown__menu--active");
+            }
+        }
+    }
+
+})();

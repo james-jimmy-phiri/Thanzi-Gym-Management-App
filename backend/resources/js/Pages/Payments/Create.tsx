@@ -29,32 +29,48 @@ interface InvoiceOption {
     };
 }
 
+interface MembershipOption {
+    id: number;
+    member_id: number;
+    label: string;
+}
+
 type PaymentCreateProps = PageProps<{
     members: MemberOption[];
     invoices: InvoiceOption[];
+    paymentMethods: string[];
+    membershipOptions: MembershipOption[];
     prefill: { member_id: number | null; invoice_id: number | null };
 }>;
 
-const methods = ['cash', 'bank_transfer', 'mobile_money', 'card', 'other'];
-const today = new Date().toISOString().slice(0, 10);
+const nowLocal = () => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 const date = (value?: string | null) =>
     value ? new Date(value).toLocaleDateString() : '—';
 
-export default function PaymentCreate({ members, invoices, prefill, gym }: PaymentCreateProps) {
+export default function PaymentCreate({ members, invoices, paymentMethods, membershipOptions, prefill, gym }: PaymentCreateProps) {
     const currency = gym?.currency ?? 'MWK';
     const form = useForm({
         member_id: prefill.member_id ?? '',
         invoice_id: prefill.invoice_id ?? '',
+        membership_id: '',
         amount: '',
-        method: 'cash',
-        paid_on: today,
+        method: paymentMethods[0] ?? 'cash',
+        paid_on: nowLocal(),
         reference: '',
         notes: '',
+        proof: null as File | null,
         confirm_duplicate: false,
     });
 
     const clientInvoices = invoices.filter(
         (invoice) => String(invoice.member_id) === String(form.data.member_id),
+    );
+    const clientMemberships = membershipOptions.filter(
+        (membership) => String(membership.member_id) === String(form.data.member_id),
     );
 
     const submit = (event: FormEvent) => {
@@ -65,7 +81,7 @@ export default function PaymentCreate({ members, invoices, prefill, gym }: Payme
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                <h2 className="font-headline text-headline-sm uppercase tracking-wide text-ink dark:text-night-ink">
                     Record payment
                 </h2>
             }
@@ -86,6 +102,7 @@ export default function PaymentCreate({ members, invoices, prefill, gym }: Payme
                                 onChange={(event) => {
                                     form.setData('member_id', event.target.value);
                                     form.setData('invoice_id', '');
+                                    form.setData('membership_id', '');
                                 }}
                             >
                                 <option value="">Select client</option>
@@ -121,6 +138,28 @@ export default function PaymentCreate({ members, invoices, prefill, gym }: Payme
                             <InputError message={form.errors.invoice_id} />
                         </div>
                         <div>
+                            <InputLabel value="Subscription / package (optional)" />
+                            <select
+                                className="mt-1 w-full rounded-md border-gray-300 text-sm"
+                                value={form.data.membership_id}
+                                onChange={(event) =>
+                                    form.setData('membership_id', event.target.value)
+                                }
+                                disabled={!form.data.member_id}
+                            >
+                                <option value="">Not linked to a subscription</option>
+                                {clientMemberships.map((membership) => (
+                                    <option key={membership.id} value={membership.id}>
+                                        {membership.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <p className="mt-1 text-xs text-gray-500">
+                                Links this payment to the subscription/package being paid for.
+                            </p>
+                            <InputError message={form.errors.membership_id} />
+                        </div>
+                        <div>
                             <InputLabel value="Amount" />
                             <TextInput
                                 className="mt-1 w-full"
@@ -139,7 +178,7 @@ export default function PaymentCreate({ members, invoices, prefill, gym }: Payme
                                 value={form.data.method}
                                 onChange={(event) => form.setData('method', event.target.value)}
                             >
-                                {methods.map((method) => (
+                                {paymentMethods.map((method) => (
                                     <option key={method} value={method}>
                                         {method.replaceAll('_', ' ')}
                                     </option>
@@ -148,10 +187,10 @@ export default function PaymentCreate({ members, invoices, prefill, gym }: Payme
                             <InputError message={form.errors.method} />
                         </div>
                         <div>
-                            <InputLabel value="Payment date" />
+                            <InputLabel value="Payment date & time" />
                             <TextInput
                                 className="mt-1 w-full"
-                                type="date"
+                                type="datetime-local"
                                 value={form.data.paid_on}
                                 onChange={(event) => form.setData('paid_on', event.target.value)}
                             />
@@ -179,6 +218,22 @@ export default function PaymentCreate({ members, invoices, prefill, gym }: Payme
                         I confirm this is not a duplicate payment
                     </label>
                     <InputError message={form.errors.reference} />
+
+                    <div>
+                        <InputLabel value="Proof of payment (optional)" />
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,application/pdf"
+                            className="mt-1 w-full text-sm"
+                            onChange={(event) =>
+                                form.setData('proof', event.target.files?.[0] ?? null)
+                            }
+                        />
+                        <p className="mt-1 text-xs text-gray-500">
+                            Bank slip, mobile-money screenshot or receipt scan (max 5 MB).
+                        </p>
+                        <InputError message={form.errors.proof} />
+                    </div>
 
                     <div>
                         <InputLabel value="Notes" />

@@ -32,6 +32,7 @@ class ProgressController extends Controller
             'target' => ['nullable', 'string', 'max:120'],
             'starts_on' => ['nullable', 'date'],
             'target_on' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         ProgressGoal::query()->create($data);

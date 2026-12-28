@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\MemberInviteController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -27,6 +28,12 @@ Route::middleware('guest')->group(function () {
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
+
+    Route::get('invite/{token}', [MemberInviteController::class, 'show'])
+        ->name('invite.show');
+
+    Route::post('invite/{token}', [MemberInviteController::class, 'update'])
+        ->name('invite.update');
 });
 
 Route::middleware('auth')->group(function () {
@@ -45,6 +52,9 @@ Route::middleware('auth')->group(function () {
         ->name('password.confirm');
 
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+
+    Route::get('change-password', [PasswordController::class, 'show'])->name('password.change');
+    Route::put('change-password', [PasswordController::class, 'updateAndRedirect'])->name('password.change.store');
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
 

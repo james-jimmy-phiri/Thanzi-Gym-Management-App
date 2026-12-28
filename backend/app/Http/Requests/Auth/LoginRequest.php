@@ -50,6 +50,10 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
+            \App\Models\AuditLog::record('auth.login_failed', \App\Models\User::class, null, null, [
+                'email' => $this->input('email'),
+            ]);
+
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
@@ -60,12 +64,20 @@ class LoginRequest extends FormRequest
         if (! $user?->isActive()) {
             Auth::guard('web')->logout();
 
+            \App\Models\AuditLog::record('auth.login_denied', \App\Models\User::class, $user?->id, null, [
+                'email' => $user?->email,
+                'reason' => 'Account is not active',
+            ]);
+
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
         }
 
         $user->forceFill(['last_login_at' => now()])->save();
+        \App\Models\AuditLog::record('auth.login', \App\Models\User::class, $user->id, null, [
+            'email' => $user->email,
+        ]);
         RateLimiter::clear($this->throttleKey());
     }
 

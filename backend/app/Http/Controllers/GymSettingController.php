@@ -15,6 +15,7 @@ class GymSettingController extends Controller
     {
         return Inertia::render('Settings/Index', [
             'gym' => GymProfile::current(),
+            'paymentMethodOptions' => \App\Models\Payment::DEFAULT_METHODS,
         ]);
     }
 
@@ -40,7 +41,18 @@ class GymSettingController extends Controller
             'receipt_prefix' => ['required', 'string', 'max:12'],
             'member_prefix' => ['required', 'string', 'max:12'],
             'billing_cutoff_day' => ['required', 'integer', 'min:1', 'max:28'],
+            'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'],
+            'overdue_grace_days' => ['required', 'integer', 'min:0', 'max:90'],
+            'billing_run_day' => ['required', 'integer', 'min:0', 'max:6'],
+            'payment_methods' => ['nullable', 'array', 'min:1'],
+            'payment_methods.*' => ['string', 'max:40', 'distinct'],
         ]);
+
+        $settings = $gym->settings ?? [];
+        if ($request->has('payment_methods')) {
+            $settings['payment_methods'] = array_values($request->input('payment_methods', []));
+        }
+        $data['settings'] = $settings;
 
         $gym->update($data);
         AuditLog::record('gym.updated', GymProfile::class, $gym->id, $before, $gym->fresh()->toArray());

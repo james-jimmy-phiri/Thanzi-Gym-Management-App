@@ -34,4 +34,21 @@ class AttendanceRecord extends Model
     {
         return $this->belongsTo(User::class, 'marked_by');
     }
+
+    /**
+     * Snapshot of the current mark stored in `previous_status` when the
+     * record is corrected, so the original value, editor and timestamp
+     * are retained alongside the correction reason.
+     */
+    public function statusSnapshot(): array
+    {
+        return [
+            'status' => $this->status,
+            'source' => $this->source,
+            'marked_by' => $this->marked_by,
+            'marked_by_name' => $this->marker?->name,
+            'marked_at' => $this->marked_at?->toIso8601String(),
+            'at' => now()->toIso8601String(),
+        ];
+    }
 }

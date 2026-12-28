@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Member extends Model
@@ -15,8 +16,11 @@ class Member extends Model
         'member_number', 'qr_token', 'first_name', 'last_name', 'phone', 'email',
         'gender', 'date_of_birth', 'joined_on', 'status', 'avatar_path',
         'emergency_name', 'emergency_phone', 'whatsapp_opt_in', 'consent_given',
-        'notes', 'assigned_trainer_id',
+        'notes', 'assigned_trainer_id', 'fitness_profile', 'membership_category',
     ];
+
+    /** @var list<string> */
+    protected $appends = ['avatar_url'];
 
     protected function casts(): array
     {
@@ -25,6 +29,7 @@ class Member extends Model
             'date_of_birth' => 'date',
             'whatsapp_opt_in' => 'boolean',
             'consent_given' => 'boolean',
+            'fitness_profile' => 'array',
         ];
     }
 
@@ -42,6 +47,21 @@ class Member extends Model
         return trim($this->first_name.' '.$this->last_name);
     }
 
+    public function getAvatarUrlAttribute(): ?string
+    {
+        return $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null;
+    }
+
+    public function user(): HasOne
+    {
+        return $this->hasOne(User::class);
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(ClassBooking::class);
+    }
+
     public function trainer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_trainer_id');
@@ -55,6 +75,21 @@ class Member extends Model
     public function currentMembership(): HasOne
     {
         return $this->hasOne(Membership::class)->where('status', 'active')->latestOfMany();
+    }
+
+    /** Ensure the member has active QR and barcode scan identifiers. */
+    public function ensureIdentifiers(): void
+    {
+        $this->identifiers()->firstOrCreate(
+            ['type' => 'qr', 'value' => $this->qr_token],
+            ['is_active' => true]
+        );
+
+        // The member number doubles as the barcode payload (Code128-safe).
+        $this->identifiers()->firstOrCreate(
+            ['type' => 'barcode', 'value' => $this->member_number],
+            ['is_active' => true]
+        );
     }
 
     public function identifiers(): HasMany
@@ -97,6 +132,11 @@ class Member extends Model
         return $this->hasMany(ProgressReport::class);
     }
 
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(MemberNotification::class);
+    }
+
     public function lastAttendance(): HasOne
     {
         return $this->hasOne(AttendanceRecord::class)->latestOfMany('marked_at');
@@ -104,10 +144,26 @@ class Member extends Model
 
     public function outstandingBalance(): string
     {
-        $billed = $this->invoices()->whereIn('status', ['issued', 'part_paid', 'overdue'])->sum('total');
-        $paid = $this->payments()->where('status', 'confirmed')->sum('amount');
+        // Open invoice balances already net of allocated payments and
+        // invoice-targeted adjustments.
+        $open = (float) $this->invoices()
+            ->whereIn('status', ['issued', 'part_paid', 'overdue'])
+            ->sum('balance');
 
-        return number_format((float) $billed - (float) $paid, 2, '.', '');
+        // Payments not yet allocated to any invoice act as account credit.
+        $paid = (float) $this->payments()->where('status', 'confirmed')->sum('amount');
+        $allocated = (float) \App\Models\PaymentAllocation::query()
+            ->whereHas('payment', fn ($q) => $q->where('member_id', $this->id)->where('status', 'confirmed'))
+            ->sum('amount');
+        $unallocated = max(0, $paid - $allocated);
+
+        // Account-level adjustments not tied to a specific invoice.
+        $adjustments = (float) $this->accountAdjustments()
+            ->whereNull('invoice_id')
+            ->selectRaw("SUM(CASE WHEN type = 'debit' THEN amount ELSE -amount END) as net")
+            ->value('net');
+
+        return number_format($open - $unallocated + $adjustments, 2, '.', '');
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder

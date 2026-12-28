@@ -8,6 +8,7 @@ use App\Models\Member;
 use App\Models\Payment;
 use App\Services\BillingService;
 use App\Services\MessageService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,10 @@ class PaymentController extends Controller
     public function index(): Response
     {
         return Inertia::render('Payments/Index', [
-            'payments' => Payment::query()->with('member', 'receiver')->latest()->paginate(20),
+            'payments' => Payment::query()
+                ->with('member', 'receiver', 'membership.ratePlan')
+                ->latest('paid_on')
+                ->paginate(20),
         ]);
     }
 
@@ -32,6 +36,17 @@ class PaymentController extends Controller
                 ->with('member')
                 ->latest()
                 ->get(),
+            'paymentMethods' => GymProfile::current()->paymentMethods(),
+            'membershipOptions' => \App\Models\Membership::query()
+                ->with('ratePlan:id,name,frequency')
+                ->where('status', 'active')
+                ->get()
+                ->map(fn ($m) => [
+                    'id' => $m->id,
+                    'member_id' => $m->member_id,
+                    'label' => trim(($m->ratePlan?->name ?? 'Subscription').' ('.$m->frequency.')'),
+                ])
+                ->values(),
             'prefill' => [
                 'member_id' => $request->integer('member_id') ?: null,
                 'invoice_id' => $request->integer('invoice_id') ?: null,
@@ -41,14 +56,27 @@ class PaymentController extends Controller
 
     public function store(Request $request, BillingService $billing): RedirectResponse
     {
+        $gym = GymProfile::current();
+
         $data = $request->validate([
             'member_id' => ['required', 'exists:members,id'],
             'amount' => ['required', 'numeric', 'min:0.01'],
-            'method' => ['required', Rule::in(['cash', 'bank_transfer', 'mobile_money', 'card', 'other'])],
+            'method' => ['required', Rule::in($gym->paymentMethods())],
             'paid_on' => ['required', 'date'],
             'invoice_id' => ['nullable', 'exists:invoices,id'],
+            'membership_id' => [
+                'nullable',
+                'exists:memberships,id',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                    $membership = \App\Models\Membership::query()->find($value);
+                    if ($membership && (int) $membership->member_id !== (int) $request->input('member_id')) {
+                        $fail('The selected subscription does not belong to this client.');
+                    }
+                },
+            ],
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string'],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'confirm_duplicate' => ['nullable', 'boolean'],
         ]);
 
@@ -70,6 +98,10 @@ class PaymentController extends Controller
                 ->withInput();
         }
 
+        $proofPath = $request->hasFile('proof')
+            ? $request->file('proof')->store('payment-proofs', 'public')
+            : null;
+
         $payment = $billing->recordPayment(
             Member::query()->findOrFail($data['member_id']),
             (float) $data['amount'],
@@ -78,7 +110,9 @@ class PaymentController extends Controller
             $data['invoice_id'] ?? null,
             $data['reference'] ?? null,
             $data['notes'] ?? null,
-            $request->user()->id
+            $request->user()->id,
+            $proofPath,
+            isset($data['membership_id']) ? (int) $data['membership_id'] : null
         );
 
         return redirect()->route('payments.index')->with('success', "Receipt {$payment->receipt_number} recorded.");
@@ -93,6 +127,16 @@ class PaymentController extends Controller
         $billing->reversePayment($payment, $data['reason']);
 
         return back()->with('success', "Payment {$payment->receipt_number} reversed.");
+    }
+
+    public function receiptPdf(Payment $payment)
+    {
+        $payment->load('member', 'receiver', 'allocations.invoice');
+
+        return Pdf::loadView('pdf.receipt', [
+            'gym' => GymProfile::current(),
+            'payment' => $payment,
+        ])->download($payment->receipt_number.'.pdf');
     }
 
     public function send(Payment $payment, Request $request, MessageService $messages): RedirectResponse

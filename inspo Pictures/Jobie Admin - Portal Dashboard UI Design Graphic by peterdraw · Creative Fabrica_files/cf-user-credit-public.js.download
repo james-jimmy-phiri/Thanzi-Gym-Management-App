@@ -1,0 +1,44 @@
+(function( $ ) {
+	'use strict';
+
+	$(function() {
+
+		$('#store_credit_input').on('change keyup',function(evt){
+			var value = parseFloat($('#store_credit_input').val());
+			if(!isNaN(parseFloat(value)) && isFinite(value)) {
+				/* if(value < 51) {
+					value *= 0.1;
+				} else if(value < 250) {
+					value *= 0.15;
+				} else {
+					value *= 0.2;
+				} */
+                value = value;
+				if(value < 1) {
+					$('.store_credit_bonus_calc').html('Minimum $10 purchase');
+					$('.dynamic_purchase .purchase_value').val(0);
+					$('.dynamic_purchase button').prop('disabled', true);
+				} else {
+					$('.store_credit_bonus_calc').html('+$' + value.toFixed(2) +' Bonus');
+					$('.dynamic_purchase .purchase_value').val($('#store_credit_input').val());
+					$('.dynamic_purchase button').prop('disabled', false);
+				}
+			} else {
+				$('.store_credit_bonus_calc').html('Minimum $10 purchase');
+				$('.dynamic_purchase .purchase_value').val(0);
+			}
+		});
+
+		$('.dynamic_purchase button').on('click',function(evt) {
+			if($('.dynamic_purchase .purchase_value').val() >= 10) {
+				var link = $('.dynamic_purchase button').data('href') + '&purchaseValue=' + $('.dynamic_purchase .purchase_value').val();
+				window.location.href = link;
+			}
+			evt.preventDefault();
+			return false;
+		});
+
+	});
+
+
+})( jQuery );

@@ -1,7 +1,9 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Avatar } from '@/Components/Avatar';
 import StatusBadge from '@/Components/StatusBadge';
 import { PageProps, User } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { hasAnyRole } from '@/roles';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ReactNode } from 'react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -11,6 +13,22 @@ type MemberShowProps = PageProps<{
     qrSvg: string;
     alerts: string[];
     canSeeFinance: boolean;
+    canAdjust?: boolean;
+    paymentTiming?: {
+        status: string;
+        label: string;
+        invoice_count: number;
+        total: number;
+        outstanding: number;
+        paid_on?: string | null;
+    } | null;
+    portalUser?: {
+        id: number;
+        email: string;
+        status: string;
+        must_change_password: boolean;
+        last_login_at?: string | null;
+    } | null;
 }>;
 
 const date = (value?: string | null) =>
@@ -40,29 +58,67 @@ export default function MemberShow({
     qrSvg,
     alerts,
     canSeeFinance,
+    canAdjust = false,
+    paymentTiming,
+    portalUser,
     gym,
 }: MemberShowProps) {
     const user = usePage().props.auth.user as User;
-    const canWrite = ['admin', 'owner', 'manager', 'reception'].includes(
-        user.role ?? '',
-    );
+    const canWrite = hasAnyRole(user, 'admin', 'owner', 'manager', 'reception');
     const currency = gym?.currency ?? 'MWK';
     const membership = member.current_membership;
+
+    const invite = () => {
+        if (
+            !window.confirm(
+                `Send an invitation email to ${member.email}? They will get a link to set their password.`,
+            )
+        ) {
+            return;
+        }
+        router.post(route('members.invite', member.id), {}, { preserveScroll: true });
+    };
 
     return (
         <AuthenticatedLayout
             header={
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                            {member.first_name} {member.last_name}
-                        </h2>
-                        <p className="text-sm text-gray-500">
-                            {member.member_number} · {member.phone}
-                        </p>
+                    <div className="flex items-center gap-4">
+                        <Avatar
+                            src={
+                                member.avatar_url ??
+                                (member.avatar_path ? `/storage/${member.avatar_path}` : null)
+                            }
+                            name={`${member.first_name} ${member.last_name}`}
+                            size="lg"
+                        />
+                        <div>
+                            <h2 className="font-headline text-headline-sm uppercase tracking-wide text-ink dark:text-night-ink">
+                                {member.first_name} {member.last_name}
+                            </h2>
+                            <p className="text-sm text-gray-500 dark:text-night-variant">
+                                {member.member_number} · {member.phone}
+                            </p>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                         <StatusBadge status={member.status} />
+                        {portalUser && (
+                            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-200">
+                                Portal:{' '}
+                                {portalUser.must_change_password
+                                    ? 'invited'
+                                    : portalUser.status}
+                            </span>
+                        )}
+                        {canWrite && member.email && (
+                            <button
+                                onClick={invite}
+                                className="rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-gray-300"
+                            >
+                                {portalUser ? 'Resend invite' : 'Invite to portal'}
+                            </button>
+                        )}
                         {canWrite && (
                             <Link
                                 href={route('members.edit', member.id)}
@@ -152,6 +208,23 @@ export default function MemberShow({
                                     <dt className="text-gray-500">Ends</dt>
                                     <dd>{date(membership?.ends_on)}</dd>
                                 </div>
+                                {membership?.payment_terms && (
+                                    <div className="flex justify-between">
+                                        <dt className="text-gray-500">Terms</dt>
+                                        <dd className="capitalize">{membership.payment_terms}</dd>
+                                    </div>
+                                )}
+                                {canSeeFinance && paymentTiming && (
+                                    <div className="flex justify-between">
+                                        <dt className="text-gray-500">Settlement</dt>
+                                        <dd>
+                                            {paymentTiming.label}
+                                            {paymentTiming.paid_on
+                                                ? ` (${date(paymentTiming.paid_on)})`
+                                                : ''}
+                                        </dd>
+                                    </div>
+                                )}
                                 {canSeeFinance && (
                                     <div className="flex justify-between border-t border-gray-100 pt-3 font-medium">
                                         <dt>Balance</dt>
@@ -372,6 +445,14 @@ export default function MemberShow({
                                 >
                                     Record payment
                                 </Link>
+                                {canAdjust && (
+                                    <Link
+                                        href={route('members.adjust.create', member.id)}
+                                        className="rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-gray-300"
+                                    >
+                                        Adjust
+                                    </Link>
+                                )}
                             </div>
                         )}
                     </div>

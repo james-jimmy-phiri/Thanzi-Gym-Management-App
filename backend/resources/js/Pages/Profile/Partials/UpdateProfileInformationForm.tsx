@@ -1,3 +1,4 @@
+import { AvatarUpload } from '@/Components/Avatar';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -17,16 +18,22 @@ export default function UpdateProfileInformation({
 }) {
     const user = usePage().props.auth.user;
 
-    const { data, setData, patch, errors, processing, recentlySuccessful } =
+    const { data, setData, post, errors, processing, recentlySuccessful } =
         useForm({
             name: user.name,
             email: user.email,
+            avatar: null as File | null,
+            remove_avatar: false,
+            _method: 'patch',
         });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
 
-        patch(route('profile.update'));
+        post(route('profile.update'), {
+            forceFormData: true,
+            preserveScroll: true,
+        });
     };
 
     return (
@@ -42,6 +49,19 @@ export default function UpdateProfileInformation({
             </header>
 
             <form onSubmit={submit} className="mt-6 space-y-6">
+                <AvatarUpload
+                    currentUrl={user.avatar_url}
+                    name={data.name}
+                    file={data.avatar}
+                    removed={data.remove_avatar}
+                    onChange={(file) => {
+                        setData('avatar', file);
+                        if (file) setData('remove_avatar', false);
+                    }}
+                    onRemove={() => setData('remove_avatar', true)}
+                    error={(errors as Record<string, string | undefined>).avatar}
+                />
+
                 <div>
                     <InputLabel htmlFor="name" value="Name" />
 

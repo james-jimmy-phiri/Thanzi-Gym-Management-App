@@ -1,0 +1,19 @@
+/**
+ * Algolia v5 lite UMD exposes `window['algoliasearch/lite'].liteClient`.
+ * Legacy theme code and InstantSearch expect `window.algoliasearch(appId, apiKey)`.
+ */
+(function (root) {
+    if (!root) {
+        return;
+    }
+
+    root.algoliasearch = function (appId, apiKey, options) {
+        var ns = root['algoliasearch/lite'];
+
+        if (!ns || typeof ns.liteClient !== 'function') {
+            throw new Error('[algoliasearch shim] Algolia v5 lite bundle is not loaded');
+        }
+
+        return ns.liteClient(appId, apiKey, options);
+    };
+})(typeof window === 'undefined' ? null : window);

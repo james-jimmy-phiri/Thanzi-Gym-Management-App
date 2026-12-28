@@ -24,8 +24,8 @@ export default function Pagination({ links = [] }: PaginationProps) {
                     preserveScroll
                     className={`rounded-md px-3 py-1.5 text-sm ${
                         link.active
-                            ? 'bg-gray-900 text-white'
-                            : 'bg-white text-gray-700 ring-1 ring-gray-300'
+                            ? 'bg-[var(--accent)] font-semibold text-[var(--accent-ink)]'
+                            : 'bg-white text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 dark:bg-night-700 dark:text-night-ink dark:ring-night-line dark:hover:bg-night-600'
                     } ${!link.url ? 'pointer-events-none opacity-50' : ''}`}
                     dangerouslySetInnerHTML={{ __html: link.label }}
                 />

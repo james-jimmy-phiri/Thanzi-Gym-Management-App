@@ -10,6 +10,23 @@ class MessageService
 {
     public function queue(array $attributes): MessageLog
     {
+        // Avoid accidental duplicate sends: if a queued or already-sent log
+        // exists for the same member + type + document, return it unchanged.
+        if (isset($attributes['member_id'], $attributes['type'], $attributes['document_type'], $attributes['document_id'])) {
+            $existing = MessageLog::query()
+                ->where('member_id', $attributes['member_id'])
+                ->where('type', $attributes['type'])
+                ->where('document_type', $attributes['document_type'])
+                ->where('document_id', $attributes['document_id'])
+                ->whereIn('status', ['queued', 'sent'])
+                ->latest()
+                ->first();
+
+            if ($existing) {
+                return $existing;
+            }
+        }
+
         $log = MessageLog::query()->create([
             ...$attributes,
             'status' => 'queued',

@@ -33,7 +33,13 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        if ($request->user()?->must_change_password) {
+            return redirect()->route('password.change');
+        }
+
+        $defaultRoute = $request->user()?->isMember() ? route('me.show', absolute: false) : route('dashboard', absolute: false);
+
+        return redirect()->intended($defaultRoute);
     }
 
     /**
@@ -41,6 +47,10 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        if ($user = $request->user()) {
+            \App\Models\AuditLog::record('auth.logout', \App\Models\User::class, $user->id);
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

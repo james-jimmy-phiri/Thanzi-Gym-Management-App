@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Pagination from '@/Components/Pagination';
 import StatusBadge from '@/Components/StatusBadge';
 import { PageProps, User } from '@/types';
+import { hasAnyRole } from '@/roles';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
 interface Payment {
@@ -13,12 +14,14 @@ interface Payment {
     reference?: string | null;
     status: string;
     reversed_at?: string | null;
+    proof_url?: string | null;
     member?: {
         id: number;
         member_number: string;
         first_name: string;
         last_name: string;
     };
+    membership?: { rate_plan?: { name: string } | null } | null;
     receiver?: { name: string } | null;
 }
 
@@ -29,16 +32,24 @@ type PaymentsIndexProps = PageProps<{
     };
 }>;
 
-const date = (value?: string | null) =>
-    value ? new Date(value).toLocaleDateString() : '—';
+const dateTime = (value?: string | null) =>
+    value ? new Date(value).toLocaleString() : '—';
+
+const methodLabel = (method: string) =>
+    method.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 export default function PaymentsIndex({ payments, gym }: PaymentsIndexProps) {
     const user = usePage().props.auth.user as User;
-    const canRecord = ['admin', 'owner', 'manager', 'reception', 'cashier'].includes(
-        user.role ?? '',
+    const canRecord = hasAnyRole(
+        user,
+        'admin',
+        'owner',
+        'manager',
+        'reception',
+        'cashier',
     );
     const canSend = canRecord;
-    const canReverse = ['admin', 'owner', 'manager'].includes(user.role ?? '');
+    const canReverse = hasAnyRole(user, 'admin', 'owner', 'manager');
     const currency = gym?.currency ?? 'MWK';
     const money = (value: string | number) =>
         `${currency} ${Number(value).toLocaleString()}`;
@@ -66,7 +77,7 @@ export default function PaymentsIndex({ payments, gym }: PaymentsIndexProps) {
         <AuthenticatedLayout
             header={
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                    <h2 className="font-headline text-headline-sm uppercase tracking-wide text-ink dark:text-night-ink">
                         Payments & receipts
                     </h2>
                     {canRecord && (
@@ -118,10 +129,13 @@ export default function PaymentsIndex({ payments, gym }: PaymentsIndexProps) {
                                                 {payment.member?.last_name}
                                                 <p className="text-xs text-gray-500">
                                                     {payment.member?.member_number}
+                                                    {payment.membership?.rate_plan?.name
+                                                        ? ` · ${payment.membership.rate_plan.name}`
+                                                        : ''}
                                                 </p>
                                             </td>
-                                            <td className="px-4 py-3">{date(payment.paid_on)}</td>
-                                            <td className="px-4 py-3">{payment.method}</td>
+                                            <td className="px-4 py-3">{dateTime(payment.paid_on)}</td>
+                                            <td className="px-4 py-3">{methodLabel(payment.method)}</td>
                                             <td className="px-4 py-3">{payment.reference ?? '—'}</td>
                                             <td className="px-4 py-3">{payment.receiver?.name ?? '—'}</td>
                                             <td className="px-4 py-3 font-medium">
@@ -132,6 +146,22 @@ export default function PaymentsIndex({ payments, gym }: PaymentsIndexProps) {
                                             </td>
                                             <td className="px-4 py-3 text-right">
                                                 <div className="flex justify-end gap-3">
+                                                    <a
+                                                        href={route('payments.receipt.pdf', payment.id)}
+                                                        className="text-gray-600 hover:underline"
+                                                    >
+                                                        PDF
+                                                    </a>
+                                                    {payment.proof_url && (
+                                                        <a
+                                                            href={payment.proof_url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="text-gray-600 hover:underline"
+                                                        >
+                                                            Proof
+                                                        </a>
+                                                    )}
                                                     {canSend && payment.status === 'confirmed' && (
                                                         <button
                                                             onClick={() => sendReceipt(payment)}

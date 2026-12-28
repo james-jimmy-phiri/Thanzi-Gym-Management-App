@@ -39,7 +39,10 @@ class UserSession {
     required this.name,
     required this.email,
     required this.role,
+    this.roles = const [],
+    this.mustChangePassword = false,
     this.phone,
+    this.avatarUrl,
     this.member,
   });
 
@@ -47,10 +50,37 @@ class UserSession {
   final String name;
   final String email;
   final String role;
+  final List<String> roles;
+  final bool mustChangePassword;
   final String? phone;
+  final String? avatarUrl;
   final MemberSummary? member;
 
   bool get isMember => role == 'member';
+
+  bool hasRole(List<String> allowed) {
+    final effective = roles.isEmpty ? [role] : roles;
+    return effective.any((r) => allowed.contains(r));
+  }
+
+  bool get canCheckIn =>
+      hasRole(const ['admin', 'owner', 'manager', 'reception', 'trainer']);
+
+  bool get canSeeFinance =>
+      hasRole(const ['admin', 'owner', 'manager', 'reception', 'cashier']);
+
+  bool get canMarkAttendance =>
+      hasRole(const ['admin', 'owner', 'manager', 'reception', 'trainer']);
+
+  String get roleProfile {
+    if (hasRole(const ['admin', 'owner'])) return 'owner';
+    if (hasRole(const ['manager'])) return 'manager';
+    if (hasRole(const ['reception'])) return 'reception';
+    if (hasRole(const ['trainer'])) return 'trainer';
+    if (hasRole(const ['cashier'])) return 'cashier';
+    if (isMember) return 'member';
+    return 'auditor';
+  }
 
   factory UserSession.fromJson(Map<String, dynamic> json) {
     final memberJson = json['member'];
@@ -59,7 +89,11 @@ class UserSession {
       name: json['name'] as String? ?? '',
       email: json['email'] as String? ?? '',
       role: json['role'] as String? ?? '',
+      roles: (json['roles'] as List?)?.whereType<String>().toList() ??
+          [json['role'] as String? ?? ''],
+      mustChangePassword: json['must_change_password'] == true,
       phone: json['phone'] as String?,
+      avatarUrl: json['avatar_url'] as String?,
       member: memberJson is Map<String, dynamic> ? MemberSummary.fromJson(memberJson) : null,
     );
   }
@@ -69,7 +103,10 @@ class UserSession {
         'name': name,
         'email': email,
         'role': role,
+        'roles': roles,
+        'must_change_password': mustChangePassword,
         'phone': phone,
+        'avatar_url': avatarUrl,
         'member': member?.toJson(),
       };
 }
@@ -121,6 +158,29 @@ class AuthService {
     await _save(token, session);
     _client.token = token;
     return session;
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    await _client.post('/auth/change-password', {
+      'current_password': currentPassword,
+      'password': password,
+      'password_confirmation': passwordConfirmation,
+    });
+  }
+
+  Future<Map<String, dynamic>> fetchProfile() async {
+    final response = await _client.get('/client/profile');
+    return response['member'] is Map<String, dynamic>
+        ? response['member'] as Map<String, dynamic>
+        : <String, dynamic>{};
+  }
+
+  Future<void> updateProfile(Map<String, dynamic> fields) async {
+    await _client.put('/client/profile', fields);
   }
 
   Future<void> logout() async {

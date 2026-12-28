@@ -5,8 +5,9 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import StatusBadge from '@/Components/StatusBadge';
 import TextInput from '@/Components/TextInput';
 import { PageProps, User } from '@/types';
+import { hasAnyRole } from '@/roles';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type ProgressProps = PageProps<{
@@ -31,6 +32,7 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
         target: '',
         starts_on: today,
         target_on: '',
+        notes: '',
     });
 
     const entryForm = useForm({
@@ -50,7 +52,7 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
     });
 
     const user = usePage().props.auth.user as User;
-    const canApprove = ['admin', 'owner', 'manager'].includes(user.role ?? '');
+    const canApprove = hasAnyRole(user, 'admin', 'owner', 'manager');
 
     const selectMember = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -90,10 +92,39 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
             new Date(b.measured_on).getTime() - new Date(a.measured_on).getTime(),
     );
 
+    const [chartMetric, setChartMetric] = useState('');
+    const metricOptions = useMemo(
+        () => [...new Set<string>(['weight', 'body_fat', 'waist', 'chest', 'arms', 'strength', 'endurance', 'other', ...entries.map((e: any) => e.metric)])],
+        [entries],
+    );
+    const activeMetric = chartMetric || metricOptions[0] || '';
+    const chartPoints = useMemo(() => {
+        return entries
+            .filter((e: any) => e.metric === activeMetric)
+            .map((e: any) => ({ date: e.measured_on, value: parseFloat(e.value), unit: e.unit }))
+            .filter((p: any) => !Number.isNaN(p.value))
+            .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    }, [entries, activeMetric]);
+
+    const chartSvg = (() => {
+        if (chartPoints.length < 2) return null;
+        const W = 320, H = 90, PAD = 8;
+        const values = chartPoints.map((p: any) => p.value);
+        const min = Math.min(...values), max = Math.max(...values);
+        const span = max - min || 1;
+        const stepX = (W - PAD * 2) / (chartPoints.length - 1);
+        const pts = chartPoints.map((p: any, i: number) => {
+            const x = PAD + i * stepX;
+            const y = PAD + (H - PAD * 2) * (1 - (p.value - min) / span);
+            return `${x},${y}`;
+        });
+        return { points: pts.join(' '), min, max, unit: chartPoints[0].unit };
+    })();
+
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                <h2 className="font-headline text-headline-sm uppercase tracking-wide text-ink dark:text-night-ink">
                     Client progress
                 </h2>
             }
@@ -171,6 +202,9 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
                                                     Baseline {goal.baseline ?? '—'} · Target{' '}
                                                     {goal.target ?? '—'} · Due {date(goal.target_on)}
                                                 </p>
+                                                {goal.notes && (
+                                                    <p className="mt-1 text-xs text-gray-500">{goal.notes}</p>
+                                                )}
                                             </div>
                                         ))}
                                     </div>
@@ -234,6 +268,12 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
                                                 </div>
                                                 <div className="flex items-center gap-3">
                                                     <StatusBadge status={report.status} />
+                                                    <a
+                                                        href={route('progress.reports.pdf', report.id)}
+                                                        className="text-xs text-gray-600 hover:underline"
+                                                    >
+                                                        PDF
+                                                    </a>
                                                     {canApprove && report.status === 'draft' && (
                                                         <button
                                                             onClick={() => approveReport(report.id)}
@@ -309,6 +349,16 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
                                             />
                                         </div>
                                     </div>
+                                    <div>
+                                        <InputLabel value="Notes (optional)" />
+                                        <textarea
+                                            className="mt-1 w-full rounded-md border-gray-300 text-sm"
+                                            rows={2}
+                                            value={goalForm.data.notes}
+                                            onChange={(e) => goalForm.setData('notes', e.target.value)}
+                                        />
+                                        <InputError message={goalForm.errors.notes} />
+                                    </div>
                                     <PrimaryButton disabled={goalForm.processing} className="w-full">
                                         Save goal
                                     </PrimaryButton>
@@ -331,17 +381,19 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
                                         </div>
                                         <div>
                                             <InputLabel value="Metric" />
-                                            <select
-                                                className="mt-1 w-full rounded-md border-gray-300 text-sm"
+                                            <TextInput
+                                                className="mt-1 w-full"
+                                                list="metric-options"
+                                                placeholder="e.g. weight, waist, bench_press"
                                                 value={entryForm.data.metric}
                                                 onChange={(e) => entryForm.setData('metric', e.target.value)}
-                                            >
-                                                {['weight', 'body_fat', 'waist', 'chest', 'arms', 'strength', 'endurance', 'other'].map((metric) => (
-                                                    <option key={metric} value={metric}>
-                                                        {metric.replaceAll('_', ' ')}
-                                                    </option>
+                                            />
+                                            <datalist id="metric-options">
+                                                {metricOptions.map((metric) => (
+                                                    <option key={metric} value={metric} />
                                                 ))}
-                                            </select>
+                                            </datalist>
+                                            <InputError message={entryForm.errors.metric} />
                                         </div>
                                         <div>
                                             <InputLabel value="Value" />
@@ -376,7 +428,41 @@ export default function ProgressIndex({ members, member }: ProgressProps) {
                                 </form>
 
                                 <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200">
-                                    <h3 className="mb-4 font-semibold text-gray-900">Measurement history</h3>
+                                    <div className="mb-4 flex items-center justify-between">
+                                        <h3 className="font-semibold text-gray-900">Measurement history</h3>
+                                        {metricOptions.length > 0 && (
+                                            <select
+                                                className="rounded-md border-gray-300 text-sm"
+                                                value={activeMetric}
+                                                onChange={(e) => setChartMetric(e.target.value)}
+                                            >
+                                                {metricOptions.map((metric) => (
+                                                    <option key={metric} value={metric}>
+                                                        {metric.replaceAll('_', ' ')}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        )}
+                                    </div>
+
+                                    {chartSvg && (
+                                        <div className="mb-4 rounded-md border border-gray-100 p-3">
+                                            <svg viewBox="0 0 320 90" className="h-24 w-full" preserveAspectRatio="none">
+                                                <polyline
+                                                    points={chartSvg.points}
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeWidth="2"
+                                                    className="text-indigo-500"
+                                                />
+                                            </svg>
+                                            <div className="mt-1 flex justify-between text-xs text-gray-500">
+                                                <span>{date(chartPoints[0]?.date)} · {chartSvg.min}{chartSvg.unit ? ` ${chartSvg.unit}` : ''}</span>
+                                                <span>{date(chartPoints[chartPoints.length - 1]?.date)} · {chartSvg.max}{chartSvg.unit ? ` ${chartSvg.unit}` : ''}</span>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     <div className="space-y-2">
                                         {entries.length === 0 && (
                                             <p className="text-sm text-gray-500">No measurements yet.</p>

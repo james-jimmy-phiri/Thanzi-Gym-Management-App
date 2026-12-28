@@ -10,6 +10,7 @@ use App\Models\ProgressEntry;
 use App\Models\ProgressGoal;
 use App\Models\ProgressReport;
 use App\Services\MessageService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -72,6 +73,16 @@ class ProgressReportController extends Controller
         AuditLog::record('progress_report.created', ProgressReport::class, $report->id, null, $report->toArray());
 
         return back()->with('success', 'Progress report draft created.');
+    }
+
+    public function pdf(Request $request, ProgressReport $report)
+    {
+        $report->load('member');
+
+        return Pdf::loadView('pdf.progress-report', [
+            'gym' => GymProfile::current(),
+            'report' => $report,
+        ])->download(sprintf('progress-report-%s-%s.pdf', $report->member->member_number, $report->period_end->toDateString()));
     }
 
     public function approve(Request $request, ProgressReport $report): RedirectResponse

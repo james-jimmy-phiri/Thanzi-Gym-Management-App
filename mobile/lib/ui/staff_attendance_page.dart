@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:thanzi_gym/ui/glass_ui.dart';
 import 'package:thanzi_gym/api/api_client.dart';
 import 'package:thanzi_gym/services/offline_queue.dart';
+import 'package:thanzi_gym/ui/widgets/dashboard_charts.dart';
 
 class StaffAttendancePage extends StatefulWidget {
   const StaffAttendancePage({super.key, required this.apiClient});
@@ -16,6 +18,10 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
 
   DateTime _date = DateTime.now();
   late Future<Map<String, dynamic>> _rosterFuture;
+  Map<String, dynamic> _summaryStats = {};
+  Map<String, dynamic> _summarySeries = {};
+  String _range = 'daily';
+  bool _showChart = false;
   String? _markingMemberId;
   final OfflineQueue _offlineQueue = OfflineQueue();
   final Map<String, String> _optimisticStatuses = {};
@@ -24,6 +30,18 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
   void initState() {
     super.initState();
     _rosterFuture = _syncPendingThenLoad();
+    _loadSummary();
+  }
+
+  Future<void> _loadSummary() async {
+    try {
+      final data = await widget.apiClient.get('/attendance/summary');
+      if (!mounted) return;
+      setState(() {
+        _summaryStats = data['stats'] as Map<String, dynamic>? ?? {};
+        _summarySeries = data['series'] as Map<String, dynamic>? ?? {};
+      });
+    } catch (_) {}
   }
 
   String get _dateParam =>
@@ -63,6 +81,7 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
 
   Future<void> _refresh() async {
     setState(() => _rosterFuture = _syncPendingThenLoad());
+    _loadSummary();
     await _rosterFuture;
   }
 
@@ -129,6 +148,11 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
                 ),
               ),
               IconButton(
+                tooltip: 'Trends chart',
+                onPressed: () => setState(() => _showChart = !_showChart),
+                icon: Icon(_showChart ? Icons.bar_chart : Icons.bar_chart_outlined),
+              ),
+              IconButton(
                 tooltip: 'Pick date',
                 onPressed: _pickDate,
                 icon: const Icon(Icons.calendar_month),
@@ -141,6 +165,47 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
             ],
           ),
         ),
+        if (_summaryStats.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+            child: Row(
+              children: [
+                _statPill('Today', _summaryStats['today']),
+                const SizedBox(width: 8),
+                _statPill('This week', _summaryStats['this_week']),
+                const SizedBox(width: 8),
+                _statPill('This month', _summaryStats['this_month']),
+              ],
+            ),
+          ),
+        if (_showChart && _summarySeries.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: GlassCard(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'daily', label: Text('Days')),
+                        ButtonSegment(value: 'weekly', label: Text('Weeks')),
+                        ButtonSegment(value: 'monthly', label: Text('Months')),
+                      ],
+                      selected: {_range},
+                      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                      onSelectionChanged: (s) => setState(() => _range = s.first),
+                    ),
+                    const SizedBox(height: 10),
+                    AttendanceAreaChart(
+                      points: _seriesFrom(_summarySeries[_range]),
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _refresh,
@@ -191,6 +256,34 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
     if (value is! List) return const [];
     return value.whereType<Map<String, dynamic>>().toList();
   }
+
+  List<SeriesPoint> _seriesFrom(dynamic value) {
+    if (value is! List) return const [];
+    return value
+        .whereType<Map<String, dynamic>>()
+        .map((e) => SeriesPoint(
+              label: e['label']?.toString() ?? '',
+              value: (e['value'] as num?)?.toDouble() ?? 0,
+            ))
+        .toList();
+  }
+
+  Widget _statPill(String label, dynamic value) {
+    return Expanded(
+      child: GlassCard(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+          child: Column(
+            children: [
+              Text('${value ?? 0}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _RosterCard extends StatelessWidget {
@@ -205,7 +298,7 @@ class _RosterCard extends StatelessWidget {
     final attendance = member['attendance'] as String? ?? 'not_marked';
     final membershipOk = member['membership_ok'] == true;
 
-    return Card(
+    return GlassCard(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(

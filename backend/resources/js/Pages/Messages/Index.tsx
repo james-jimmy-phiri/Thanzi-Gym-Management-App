@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Pagination from '@/Components/Pagination';
 import StatusBadge from '@/Components/StatusBadge';
 import { PageProps, User } from '@/types';
+import { hasAnyRole } from '@/roles';
 import { Head, router, usePage } from '@inertiajs/react';
 
 interface MessageLog {
@@ -38,7 +39,7 @@ const date = (value?: string | null) =>
 
 export default function MessagesIndex({ logs, filters }: MessagesIndexProps) {
     const user = usePage().props.auth.user as User;
-    const canManageTemplates = ['admin', 'owner', 'manager'].includes(user.role ?? '');
+    const canManageTemplates = hasAnyRole(user, 'admin', 'owner', 'manager');
 
     const applyFilters = (key: 'type' | 'status', value: string) => {
         router.get(
@@ -55,7 +56,7 @@ export default function MessagesIndex({ logs, filters }: MessagesIndexProps) {
         <AuthenticatedLayout
             header={
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                    <h2 className="font-headline text-headline-sm uppercase tracking-wide text-ink dark:text-night-ink">
                         WhatsApp message log
                     </h2>
                     {canManageTemplates && (

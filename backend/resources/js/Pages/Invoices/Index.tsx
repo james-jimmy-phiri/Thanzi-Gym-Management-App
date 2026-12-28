@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Pagination from '@/Components/Pagination';
 import StatusBadge from '@/Components/StatusBadge';
 import { PageProps, User } from '@/types';
+import { hasAnyRole } from '@/roles';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -44,9 +45,7 @@ const date = (value?: string | null) =>
 
 export default function InvoicesIndex({ invoices, members, filters, gym }: InvoicesIndexProps) {
     const user = usePage().props.auth.user as User;
-    const canCreate = ['admin', 'owner', 'manager', 'reception'].includes(
-        user.role ?? '',
-    );
+    const canCreate = hasAnyRole(user, 'admin', 'owner', 'manager', 'reception');
     const currency = gym?.currency ?? 'MWK';
     const formatMoney = (value: string | number) =>
         `${currency} ${Number(value).toLocaleString()}`;
@@ -79,7 +78,7 @@ export default function InvoicesIndex({ invoices, members, filters, gym }: Invoi
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                <h2 className="font-headline text-headline-sm uppercase tracking-wide text-ink dark:text-night-ink">
                     Invoices
                 </h2>
             }

@@ -22,9 +22,9 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $gym = GymProfile::query()->firstOrCreate(
-            ['name' => 'Thanzi Gym'],
+            ['name' => 'Aerobics & Fitness Center'],
             [
-                'owner_name' => 'Thanzi Gym Owner',
+                'owner_name' => 'Aerobics & Fitness Center',
                 'email' => 'info@thanzigym.local',
                 'phone' => '+265000000000',
                 'whatsapp_number' => '+265000000000',
@@ -36,15 +36,12 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $plan = RatePlan::query()->firstOrCreate(
-            ['name' => 'Monthly Unlimited'],
-            [
-                'amount' => 15000,
-                'frequency' => 'monthly',
-                'validity_days' => 30,
-                'is_active' => true,
-            ]
-        );
+        $this->call(RatePlanSeeder::class);
+        $this->call(ExerciseSeeder::class);
+        $this->call(MotivationalContentSeeder::class);
+
+        $plan = RatePlan::query()->where('frequency', 'monthly')->first()
+            ?? RatePlan::query()->first();
 
         $templates = [
             [
@@ -66,6 +63,16 @@ class DatabaseSeeder extends Seeder
                 'type' => 'welcome',
                 'name' => 'Welcome message',
                 'content' => 'Welcome to {gym_name}, {name}! Your membership is active. Contact us on WhatsApp if you need help.',
+            ],
+            [
+                'type' => 'invoice_reminder',
+                'name' => 'Unpaid invoice reminder',
+                'content' => 'Hello {name}, you have {invoice_count} unpaid invoice(s) totalling {amount} at {gym_name} (oldest due {due_date}). Please settle at reception. — {gym_name} {gym_contact}',
+            ],
+            [
+                'type' => 'motivational',
+                'name' => 'Weekly motivation',
+                'content' => 'Hi {name}! You trained {week_visits} time(s) this week — keep it going at {gym_name}. — {gym_contact}',
             ],
         ];
 

@@ -4,7 +4,11 @@ export interface User {
     email: string;
     email_verified_at?: string;
     phone?: string | null;
+    avatar_path?: string | null;
+    avatar_url?: string | null;
     role?: string;
+    roles?: string[];
+    extra_roles?: string[] | null;
     status?: string;
     member_id?: number | null;
 }
@@ -25,6 +29,14 @@ export interface FlashMessages {
     error?: string | null;
 }
 
+export interface AppNotification {
+    icon: string;
+    label: string;
+    detail: string;
+    href: string;
+    tone: 'amber' | 'red' | 'violet' | string;
+}
+
 export type PageProps<
     T extends Record<string, unknown> = Record<string, unknown>,
 > = T & {
@@ -33,4 +45,5 @@ export type PageProps<
     };
     gym?: GymProfile | null;
     flash?: FlashMessages;
+    notifications?: AppNotification[];
 };
